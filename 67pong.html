@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PONG — fungames</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0c0c;
+    --surface: #141414;
+    --text: #f0ece0;
+    --muted: #555;
+    --accent: #f0ece0;
+    --p1: #ff3d00;
+    --p2: #0057ff;
+    --mid: #2a2a2a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Syne', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Back link */
+  .back {
+    position: fixed;
+    top: 20px;
+    left: 24px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 1px;
+    transition: color 0.2s;
+    z-index: 10;
+  }
+  .back:hover { color: var(--text); }
+
+  /* Title */
+  .title-area {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 10;
+  }
+
+  .title-area h1 {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 6px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* Scoreboard */
+  .scoreboard {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    z-index: 10;
+  }
+
+  .score-block {
+    text-align: center;
+  }
+
+  .score-block .label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .score-block .num {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .score-block.p1 .label { color: var(--p1); }
+  .score-block.p1 .num   { color: var(--p1); }
+  .score-block.p2 .label { color: var(--p2); }
+  .score-block.p2 .num   { color: var(--p2); }
+
+  .score-sep {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  /* Canvas wrapper */
+  .canvas-wrap {
+    position: relative;
+  }
+
+  canvas {
+    display: block;
+    background: var(--bg);
+  }
+
+  /* Mode bar below canvas */
+  .mode-bar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .mode-bar .key {
+    color: var(--text);
+    background: #222;
+    padding: 2px 8px;
+    border-radius: 3px;
+    border: 1px solid #333;
+  }
+
+  /* Overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(12,12,12,0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    z-index: 20;
+  }
+
+  .overlay.hidden { display: none; }
+
+  .overlay-card {
+    background: var(--surface);
+    border: 2px solid #2a2a2a;
+    padding: 48px 56px;
+    text-align: center;
+    min-width: 340px;
+  }
+
+  .overlay-card h2 {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 8px;
+  }
+
+  .overlay-card .sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 36px;
+    letter-spacing: 1px;
+  }
+
+  .mode-btns {
+    display: flex;
+    gap: 0;
+    margin-bottom: 24px;
+    border: 2px solid #2a2a2a;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 16px 20px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    border-right: 2px solid #2a2a2a;
+  }
+
+  .mode-btn:last-child { border-right: none; }
+
+  .mode-btn:hover,
+  .mode-btn.active {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .mode-btn small {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    font-weight: 400;
+    margin-top: 3px;
+    opacity: 0.6;
+  }
+
+  .start-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  .start-btn:hover { opacity: 0.85; }
+
+  .win-name {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    margin-bottom: 4px;
+  }
+
+  .win-name.p1c { color: var(--p1); }
+  .win-name.p2c { color: var(--p2); }
+
+  /* Score to win selector */
+  .score-selector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .score-selector label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .score-selector select {
+    background: #1e1e1e;
+    border: 1px solid #333;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<a href="../../index.html" class="back">← lobby</a>
+
+<div class="title-area">
+  <h1>fungames · pong</h1>
+</div>
+
+<div class="scoreboard">
+  <div class="score-block p1">
+    <div class="label" id="p1-label">Speler 1</div>
+    <div class="num" id="p1-score">0</div>
+  </div>
+  <div class="score-sep">:</div>
+  <div class="score-block p2">
+    <div class="label" id="p2-label">AI</div>
+    <div class="num" id="p2-score">0</div>
+  </div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="game"></canvas>
+</div>
+
+<div class="mode-bar" id="controls-hint">
+  <span><span class="key">W</span> / <span class="key">S</span> Speler 1</span>
+  <span><span class="key">SPACE</span> Pause</span>
+  <span id="p2-hint"><span class="key">↑</span> / <span class="key">↓</span> Speler 2</span>
+</div>
+
+<!-- START OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <h2>PONG</h2>
+    <p class="sub">// fungames · game 03</p>
+
+    <div class="mode-btns">
+      <button class="mode-btn active" id="btn-vs-ai" onclick="selectMode('ai')">
+        VS AI
+        <small>1 speler</small>
+      </button>
+      <button class="mode-btn" id="btn-vs-2" onclick="selectMode('2p')">
+        VS VRIEND
+        <small>2 spelers</small>
+      </button>
+    </div>
+
+    <div class="score-selector">
+      <label>EERSTE OP</label>
+      <select id="win-score">
+        <option value="5">5 punten</option>
+        <option value="7" selected>7 punten</option>
+        <option value="10">10 punten</option>
+        <option value="15">15 punten</option>
+      </select>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">▶ START</button>
+  </div>
+</div>
+
+<!-- WIN OVERLAY -->
+<div class="overlay hidden" id="win-overlay">
+  <div class="overlay-card">
+    <div class="win-name" id="win-name"></div>
+    <p class="sub" id="win-sub"></p>
+    <br>
+    <button class="start-btn" onclick="resetGame()">▶ OPNIEUW</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+// Responsive sizing
+function resize() {
+  const maxW = Math.min(window.innerWidth, 900);
+  const maxH = Math.min(window.innerHeight - 120, 600);
+  const ratio = 4/3;
+  let W = maxW, H = maxW / ratio;
+  if (H > maxH) { H = maxH; W = H * ratio; }
+  canvas.width = Math.floor(W);
+  canvas.height = Math.floor(H);
+}
+resize();
+window.addEventListener('resize', () => { resize(); resetPositions(); });
+
+const W = () => canvas.width;
+const H = () => canvas.height;
+
+// Game mode & config
+let mode = 'ai';
+let WIN_SCORE = 7;
+let gameState = 'idle'; // idle, playing, paused, won
+
+// Scores
+let score = { p1: 0, p2: 0 };
+
+// Paddle settings
+const PADDLE_W = () => Math.max(28, W() * 0.055);
+const PADDLE_H = () => H() * 0.22;
+const PADDLE_MARGIN = () => W() * 0.04;
+const PADDLE_SPEED = () => H() * 0.012;
+const AI_SPEED = () => H() * 0.009;
+
+// Paddles
+let p1 = { y: 0 };
+let p2 = { y: 0 };
+
+// Ball
+let ball = { x: 0, y: 0, vx: 0, vy: 0, r: 0 };
+
+// Trail
+let trail = [];
+
+// Particles
+let particles = [];
+
+function resetPositions() {
+  p1.y = H()/2 - PADDLE_H()/2;
+  p2.y = H()/2 - PADDLE_H()/2;
+  ball.r = Math.max(22, W() * 0.038);
+}
+
+function launchBall(toRight) {
+  ball.x = W()/2;
+  ball.y = H()/2;
+  trail = [];
+  const spd = W() * 0.007;
+  const angle = (Math.random() * 0.6 - 0.3);
+  ball.vx = (toRight ? 1 : -1) * Math.cos(angle) * spd;
+  ball.vy = Math.sin(angle) * spd;
+}
+
+function selectMode(m) {
+  mode = m;
+  document.getElementById('btn-vs-ai').classList.toggle('active', m === 'ai');
+  document.getElementById('btn-vs-2').classList.toggle('active', m === '2p');
+  document.getElementById('p2-label').textContent = m === 'ai' ? 'AI' : 'Speler 2';
+  document.getElementById('p2-hint').style.display = m === 'ai' ? 'none' : '';
+}
+
+function startGame() {
+  WIN_SCORE = parseInt(document.getElementById('win-score').value);
+  score = { p1: 0, p2: 0 };
+  sixtySevenFired = false;
+  updateScoreboard();
+  resetPositions();
+  launchBall(Math.random() > 0.5);
+  document.getElementById('overlay').classList.add('hidden');
+  document.getElementById('win-overlay').classList.add('hidden');
+  gameState = 'playing';
+}
+
+function resetGame() {
+  document.getElementById('win-overlay').classList.add('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
+  gameState = 'idle';
+}
+
+let sixtySevenFired = false; // only trigger once per game
+
+function updateScoreboard() {
+  document.getElementById('p1-score').textContent = score.p1;
+  document.getElementById('p2-score').textContent = score.p2;
+  // Trigger 67 easter egg whenever the score hits 6-7 or 7-6, regardless of WIN_SCORE
+  if (!sixtySevenFired &&
+      ((score.p1 === 6 && score.p2 === 7) || (score.p1 === 7 && score.p2 === 6))) {
+    sixtySevenFired = true;
+    trigger67();
+  }
+}
+
+// 67 explosion state
+let sixtySeven = { active: false, timer: 0, rafId: null };
+
+function trigger67() {
+  sixtySeven.active = true;
+  sixtySeven.timer = 0;
+
+  // Create full-screen HTML overlay
+  const el = document.createElement('div');
+  el.id = 'overlay-67';
+  el.style.cssText = `
+    position:fixed; inset:0; z-index:9999;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    background:#000; overflow:hidden;
+    animation: flash67 0.15s ease-out;
+  `;
+
+  // Add keyframes dynamically
+  if (!document.getElementById('style67')) {
+    const s = document.createElement('style');
+    s.id = 'style67';
+    s.textContent = `
+      @keyframes flash67 { 0%{background:#fff} 100%{background:#000} }
+      @keyframes slam67 { 0%{transform:scale(0) rotate(-10deg);opacity:0} 60%{transform:scale(1.15) rotate(2deg)} 100%{transform:scale(1) rotate(0deg);opacity:1} }
+      @keyframes shake67 { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-12px)} 40%{transform:translateX(12px)} 60%{transform:translateX(-8px)} 80%{transform:translateX(8px)} }
+      @keyframes fadeInSub { 0%{opacity:0;transform:translateY(20px)} 100%{opacity:1;transform:translateY(0)} }
+      .confetti-67 { position:absolute; width:10px; height:10px; border-radius:2px; animation: fall67 linear forwards; }
+      @keyframes fall67 { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+    `;
+    document.head.appendChild(s);
+  }
+
+  // Big 67 text
+  const big = document.createElement('div');
+  big.textContent = '67';
+  big.style.cssText = `
+    font-family:'Syne',sans-serif; font-weight:900;
+    font-size:min(45vw,45vh); line-height:1;
+    background: linear-gradient(135deg, #ff3d00, #ffe600, #0057ff);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text;
+    -webkit-text-stroke: 2px transparent;
+    filter: drop-shadow(0 0 40px rgba(255,230,0,0.8));
+    animation: slam67 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards, shake67 0.4s 0.4s ease;
+    transform-origin: center;
+  `;
+
+  // Sub score text
+  const sub = document.createElement('div');
+  sub.textContent = '6 — 7';
+  sub.style.cssText = `
+    font-family:'DM Mono',monospace; font-size:min(8vw,8vh);
+    color:#ffffff; letter-spacing:8px; margin-top:8px;
+    animation: fadeInSub 0.5s 0.8s ease both;
+    text-shadow: 0 0 20px rgba(255,255,255,0.5);
+  `;
+
+  el.appendChild(big);
+  el.appendChild(sub);
+  document.body.appendChild(el);
+
+  // Confetti burst
+  const colors = ['#ff3d00','#0057ff','#ffe600','#ff00aa','#00ffcc','#ffffff','#ff9900','#39ff14'];
+  for (let i = 0; i < 120; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti-67';
+    const color = colors[Math.floor(Math.random()*colors.length)];
+    const left = Math.random()*100;
+    const dur = 1.5 + Math.random()*2;
+    const delay = Math.random()*0.8;
+    const size = 6 + Math.random()*14;
+    c.style.cssText = `
+      left:${left}vw; top:0; width:${size}px; height:${size}px;
+      background:${color}; border-radius:${Math.random()>0.5?'50%':'2px'};
+      animation-duration:${dur}s; animation-delay:${delay}s;
+    `;
+    el.appendChild(c);
+  }
+
+  // Sound
+  try {
+    const ac = new (window.AudioContext||window.webkitAudioContext)();
+    // Boom
+    const buf = ac.createBuffer(1, ac.sampleRate*0.5, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,0.4);
+    const src=ac.createBufferSource(), g=ac.createGain();
+    src.buffer=buf; src.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(0.8,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.5);
+    src.start();
+    // Air horn
+    [0, 150, 300].forEach((delay, i) => {
+      setTimeout(() => {
+        const o=ac.createOscillator(), g2=ac.createGain();
+        o.connect(g2); g2.connect(ac.destination);
+        o.type='sawtooth'; o.frequency.value=220+i*80;
+        g2.gain.setValueAtTime(0.2,ac.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.2);
+        o.start(); o.stop(ac.currentTime+0.2);
+      }, delay);
+    });
+  } catch(e) {}
+
+  // Remove after 4 seconds, show win screen
+  setTimeout(() => {
+    el.style.transition = 'opacity 0.5s';
+    el.style.opacity = '0';
+    setTimeout(() => {
+      el.remove();
+      document.getElementById('win-overlay').classList.remove('hidden');
+    }, 500);
+  }, 3500);
+}
+
+function checkWin() {
+  if (score.p1 >= WIN_SCORE || score.p2 >= WIN_SCORE) {
+    const p1wins = score.p1 >= WIN_SCORE;
+    const nameEl = document.getElementById('win-name');
+    const subEl = document.getElementById('win-sub');
+    nameEl.textContent = p1wins ? 'SPELER 1' : (mode === 'ai' ? 'AI' : 'SPELER 2');
+    nameEl.className = 'win-name ' + (p1wins ? 'p1c' : 'p2c');
+    subEl.textContent = `wint ${score.p1} — ${score.p2}`;
+    gameState = 'won';
+    document.getElementById('win-overlay').classList.remove('hidden');
+  }
+}
+
+function spawnHitParticles(x, y, color) {
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 1 + Math.random() * 3;
+    particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 1, r: 2+Math.random()*3, color });
+  }
+}
+
+// Input
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (gameState === 'playing') gameState = 'paused';
+    else if (gameState === 'paused') gameState = 'playing';
+  }
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// AI
+function updateAI() {
+  const targetY = ball.y - PADDLE_H()/2;
+  const diff = targetY - p2.y;
+  const speed = AI_SPEED();
+  // Add slight imperfection
+  const err = (Math.random() - 0.5) * H() * 0.02;
+  if (Math.abs(diff + err) > speed) {
+    p2.y += Math.sign(diff + err) * speed;
+  }
+  p2.y = Math.max(0, Math.min(H() - PADDLE_H(), p2.y));
+}
+
+// Main loop
+let lastTime = 0;
+function loop(ts) {
+  const dt = Math.min((ts - lastTime) / 16.67, 3);
+  lastTime = ts;
+
+  ctx.clearRect(0, 0, W(), H());
+
+  // Background
+  ctx.fillStyle = '#0c0c0c';
+  ctx.fillRect(0, 0, W(), H());
+
+  // Center line
+  ctx.setLineDash([H()*0.04, H()*0.03]);
+  ctx.strokeStyle = '#1e1e1e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W()/2, 0);
+  ctx.lineTo(W()/2, H());
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (gameState === 'playing') {
+    // P1 input (W/S)
+    if (keys['KeyW'] || keys['ArrowUp'] && mode === '2p') p1.y -= PADDLE_SPEED() * dt;
+    if (keys['KeyS'] || keys['ArrowDown'] && mode === '2p') p1.y += PADDLE_SPEED() * dt;
+    p1.y = Math.max(0, Math.min(H() - PADDLE_H(), p1.y));
+
+    // P2 input
+    if (mode === '2p') {
+      if (keys['ArrowUp'])   p2.y -= PADDLE_SPEED() * dt;
+      if (keys['ArrowDown']) p2.y += PADDLE_SPEED() * dt;
+      p2.y = Math.max(0, Math.min(H() - PADDLE_H(), p2.y));
+    } else {
+      updateAI();
+    }
+
+    // Move ball
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+
+    // Trail
+    trail.push({ x: ball.x, y: ball.y });
+    if (trail.length > 12) trail.shift();
+
+    // Top/bottom wall
+    if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+    if (ball.y + ball.r > H()) { ball.y = H() - ball.r; ball.vy = -Math.abs(ball.vy); }
+
+    // Paddle collision P1 (left)
+    const pm = PADDLE_MARGIN();
+    const pw = PADDLE_W();
+    const ph = PADDLE_H();
+
+    if (ball.vx < 0 &&
+        ball.x - ball.r <= pm + pw &&
+        ball.x - ball.r >= pm &&
+        ball.y + ball.r >= p1.y &&
+        ball.y - ball.r <= p1.y + ph) {
+      ball.x = pm + pw + ball.r;
+      const rel = (ball.y - (p1.y + ph/2)) / (ph/2);
+      const angle = rel * (Math.PI / 3.5);
+      const spd = Math.min(Math.sqrt(ball.vx**2 + ball.vy**2) * 1.04, W() * 0.016);
+      ball.vx = Math.abs(Math.cos(angle) * spd);
+      ball.vy = Math.sin(angle) * spd;
+      spawnHitParticles(pm + pw, ball.y, '#ff3d00');
+    }
+
+    // Paddle collision P2 (right)
+    if (ball.vx > 0 &&
+        ball.x + ball.r >= W() - pm - pw &&
+        ball.x + ball.r <= W() - pm &&
+        ball.y + ball.r >= p2.y &&
+        ball.y - ball.r <= p2.y + ph) {
+      ball.x = W() - pm - pw - ball.r;
+      const rel = (ball.y - (p2.y + ph/2)) / (ph/2);
+      const angle = rel * (Math.PI / 3.5);
+      const spd = Math.min(Math.sqrt(ball.vx**2 + ball.vy**2) * 1.04, W() * 0.016);
+      ball.vx = -Math.abs(Math.cos(angle) * spd);
+      ball.vy = Math.sin(angle) * spd;
+      spawnHitParticles(W() - pm - pw, ball.y, '#0057ff');
+    }
+
+    // Score
+    if (ball.x + ball.r < 0) {
+      score.p2++;
+      updateScoreboard();
+      checkWin();
+      if (gameState !== 'won') {
+        gameState = 'serving';
+        resetPositions();
+        setTimeout(() => { if (gameState !== 'won') { launchBall(false); gameState = 'playing'; } }, 700);
+      }
+    }
+    if (ball.x - ball.r > W()) {
+      score.p1++;
+      updateScoreboard();
+      checkWin();
+      if (gameState !== 'won') {
+        gameState = 'serving';
+        resetPositions();
+        setTimeout(() => { if (gameState !== 'won') { launchBall(true); gameState = 'playing'; } }, 700);
+      }
+    }
+  }
+
+  if (gameState === 'serving') {
+    // Still move paddles during serve
+    if (keys['KeyW']) p1.y -= PADDLE_SPEED() * dt;
+    if (keys['KeyS']) p1.y += PADDLE_SPEED() * dt;
+    p1.y = Math.max(0, Math.min(H() - PADDLE_H(), p1.y));
+    if (mode === '2p') {
+      if (keys['ArrowUp']) p2.y -= PADDLE_SPEED() * dt;
+      if (keys['ArrowDown']) p2.y += PADDLE_SPEED() * dt;
+      p2.y = Math.max(0, Math.min(H() - PADDLE_H(), p2.y));
+    }
+  }
+
+  // Draw trail
+  for (let i = 0; i < trail.length; i++) {
+    const t = trail[i];
+    const alpha = (i / trail.length) * 0.3;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, ball.r * (i/trail.length), 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // ── DRAW HAND PADDLES ──
+  function drawHand(x, y, w, h, isLeft) {
+    const cx = x + w/2, cy = y + h/2;
+    const skinA = '#f5c89a', skinB = '#e8a870', skinC = '#d4916a';
+    const num = isLeft ? '6' : '7';
+
+    ctx.save();
+    // Flip right hand horizontally
+    if (!isLeft) { ctx.translate(x + w/2, cy); ctx.scale(-1, 1); ctx.translate(-(x + w/2), -cy); }
+
+    // Wrist / palm base
+    ctx.fillStyle = skinA;
+    ctx.beginPath();
+    ctx.roundRect(x + w*0.1, cy - h*0.22, w*0.8, h*0.5, 4);
+    ctx.fill();
+
+    // Knuckle shading
+    ctx.fillStyle = skinB;
+    ctx.fillRect(x + w*0.12, cy - h*0.22, w*0.76, h*0.08);
+
+    // Fingers (4 fingers pointing up)
+    const fw = w * 0.16, fgap = w * 0.185;
+    for (let f = 0; f < 4; f++) {
+      const fx = x + w*0.1 + f * fgap;
+      const fh = h * (0.28 + (f===1||f===2 ? 0.06 : f===0 ? 0.02 : 0));
+      ctx.fillStyle = skinA;
+      ctx.beginPath();
+      ctx.roundRect(fx, cy - h*0.22 - fh, fw, fh + 4, [fw/2, fw/2, 2, 2]);
+      ctx.fill();
+      // Knuckle line
+      ctx.strokeStyle = skinC;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(fx + fw/2, cy - h*0.22 - fh*0.35, fw*0.3, 0, Math.PI);
+      ctx.stroke();
+    }
+
+    // Thumb (side, pointing down-ish)
+    ctx.fillStyle = skinA;
+    ctx.beginPath();
+    ctx.roundRect(x + w*0.72, cy + h*0.05, w*0.22, h*0.2, [4,4,8,8]);
+    ctx.fill();
+
+    // Wrist band / sleeve
+    ctx.fillStyle = isLeft ? '#ff3d00' : '#0057ff';
+    ctx.fillRect(x + w*0.1, cy + h*0.22, w*0.8, h*0.14);
+    ctx.fillStyle = isLeft ? '#cc2200' : '#0040cc';
+    ctx.fillRect(x + w*0.1, cy + h*0.22, w*0.8, h*0.04);
+
+    ctx.restore();
+
+    // Number on palm (67 style)
+    ctx.save();
+    ctx.fillStyle = '#222';
+    ctx.font = `bold ${Math.floor(h*0.28)}px "DM Mono", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(num, cx, cy + h*0.04);
+    ctx.restore();
+  }
+
+  // ── DRAW CARTOON FACE BALL ──
+  function drawFaceBall(x, y, r) {
+    const spin = Math.atan2(ball.vy, ball.vx); // face turns with direction
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Hair (blond, messy, bigger than head)
+    ctx.fillStyle = '#d4aa40';
+    ctx.beginPath();
+    ctx.ellipse(0, -r*0.3, r*1.05, r*0.85, 0, Math.PI, 0);
+    ctx.fill();
+    // Hair strands sticking out (messy)
+    ctx.fillStyle = '#c49a30';
+    // Left tuft
+    ctx.beginPath(); ctx.ellipse(-r*0.85, -r*0.4, r*0.22, r*0.38, -0.4, 0, Math.PI*2); ctx.fill();
+    // Right tuft
+    ctx.beginPath(); ctx.ellipse(r*0.85, -r*0.35, r*0.2, r*0.35, 0.4, 0, Math.PI*2); ctx.fill();
+    // Top messy bits
+    ctx.fillStyle = '#d4aa40';
+    ctx.beginPath(); ctx.ellipse(-r*0.3, -r*1.0, r*0.18, r*0.3, -0.2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r*0.1, -r*1.05, r*0.16, r*0.28, 0.1, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r*0.5, -r*0.95, r*0.15, r*0.25, 0.3, 0, Math.PI*2); ctx.fill();
+
+    // Face circle
+    ctx.fillStyle = '#fad5a5';
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.fill();
+
+    // Cheeks (rosy)
+    ctx.fillStyle = 'rgba(255,150,120,0.35)';
+    ctx.beginPath(); ctx.ellipse(-r*0.55, r*0.15, r*0.28, r*0.18, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse( r*0.55, r*0.15, r*0.28, r*0.18, 0, 0, Math.PI*2); ctx.fill();
+
+    // Eyes — WIDE OPEN surprised
+    // Whites
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(-r*0.32, -r*0.12, r*0.22, r*0.26, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse( r*0.32, -r*0.12, r*0.22, r*0.26, 0, 0, Math.PI*2); ctx.fill();
+    // Irises (brown)
+    ctx.fillStyle = '#5a3010';
+    ctx.beginPath(); ctx.arc(-r*0.32, -r*0.1, r*0.13, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc( r*0.32, -r*0.1, r*0.13, 0, Math.PI*2); ctx.fill();
+    // Pupils
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(-r*0.32, -r*0.09, r*0.07, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc( r*0.32, -r*0.09, r*0.07, 0, Math.PI*2); ctx.fill();
+    // Eye shine
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-r*0.27, -r*0.14, r*0.04, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc( r*0.27, -r*0.14, r*0.04, 0, Math.PI*2); ctx.fill();
+
+    // Eyebrows (raised = surprised)
+    ctx.strokeStyle = '#8a6030';
+    ctx.lineWidth = r*0.07;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-r*0.32, -r*0.42, r*0.22, Math.PI*1.2, Math.PI*1.85); ctx.stroke();
+    ctx.beginPath(); ctx.arc( r*0.32, -r*0.42, r*0.22, Math.PI*1.15, Math.PI*1.8);  ctx.stroke();
+
+    // Nose (small)
+    ctx.fillStyle = '#e8a870';
+    ctx.beginPath(); ctx.ellipse(0, r*0.08, r*0.1, r*0.07, 0, 0, Math.PI*2); ctx.fill();
+
+    // Mouth — WIDE OPEN screaming/laughing
+    ctx.fillStyle = '#c0392b';
+    ctx.beginPath();
+    ctx.ellipse(0, r*0.38, r*0.38, r*0.28, 0, 0, Math.PI);
+    ctx.fill();
+    // Teeth (top row)
+    ctx.fillStyle = '#fffde0';
+    ctx.fillRect(-r*0.32, r*0.3, r*0.64, r*0.16);
+    // Tooth dividers
+    ctx.strokeStyle = '#e8c890';
+    ctx.lineWidth = 1;
+    for (let t = -1; t <= 2; t++) {
+      ctx.beginPath();
+      ctx.moveTo(t * r*0.16, r*0.3);
+      ctx.lineTo(t * r*0.16, r*0.46);
+      ctx.stroke();
+    }
+    // Tongue
+    ctx.fillStyle = '#e05050';
+    ctx.beginPath(); ctx.ellipse(0, r*0.52, r*0.22, r*0.12, 0, 0, Math.PI*2); ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Draw P1 paddle (left hand — shows "6")
+  const pm = PADDLE_MARGIN();
+  const pw = PADDLE_W();
+  const ph = PADDLE_H();
+  drawHand(pm, p1.y, pw, ph, true);
+
+  // Draw P2 paddle (right hand — shows "7")
+  drawHand(W() - pm - pw, p2.y, pw, ph, false);
+
+  // Draw ball (cartoon face)
+  drawFaceBall(ball.x, ball.y, ball.r);
+
+  // Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= 0.04 * dt;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Paused overlay on canvas
+  if (gameState === 'paused') {
+    ctx.fillStyle = 'rgba(12,12,12,0.75)';
+    ctx.fillRect(0, 0, W(), H());
+    ctx.fillStyle = '#f0ece0';
+    ctx.font = `${W()*0.05}px Syne`;
+    ctx.textAlign = 'center';
+    ctx.fillText('GEPAUZEERD', W()/2, H()/2 - 10);
+    ctx.fillStyle = '#555';
+    ctx.font = `${W()*0.022}px "DM Mono"`;
+    ctx.fillText('DRUK SPACE OM DOOR TE GAAN', W()/2, H()/2 + W()*0.04);
+    ctx.textAlign = 'left';
+  }
+
+  requestAnimationFrame(loop);
+}
+
+// Init
+resetPositions();
+launchBall(true); // so ball exists but game is idle
+gameState = 'idle';
+requestAnimationFrame(ts => { lastTime = ts; loop(ts); });
+</script>
+</body>
+</html>

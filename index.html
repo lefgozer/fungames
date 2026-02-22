@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fungames — arcade lobby</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08080f; --surface: #0f0f1a; --border: #1a1a2a;
+    --text: #f0eeff; --muted: #44446a; --dim: #12122a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--bg); color:var(--text); font-family:'Syne',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  /* scanlines */
+  body::after {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:200;
+    background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.06) 3px,rgba(0,0,0,0.06) 4px);
+  }
+
+  #stars { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+  /* ── NAV ── */
+  nav {
+    position:sticky; top:0; z-index:100;
+    background:rgba(8,8,15,0.96); border-bottom:1px solid var(--border);
+    backdrop-filter:blur(16px);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 40px; height:56px;
+  }
+  .logo { font-size:20px; font-weight:900; letter-spacing:-1px; }
+  .logo em { font-style:normal; color:#ff3d6e; }
+  nav ul { list-style:none; display:flex; gap:28px; }
+  nav ul li a {
+    font-family:'DM Mono',monospace; font-size:11px;
+    color:var(--muted); text-decoration:none; letter-spacing:1px; transition:color .2s;
+  }
+  nav ul li a:hover { color:var(--text); }
+  .nav-insert {
+    font-family:'DM Mono',monospace; font-size:10px; color:#ffd700;
+    letter-spacing:1px; animation:blink 1.8s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── HERO ── */
+  .hero {
+    position:relative; z-index:1;
+    max-width:1200px; margin:0 auto;
+    padding:72px 40px 56px;
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:40px; align-items:center;
+    border-bottom:1px solid var(--border);
+  }
+  .hero-title { font-size:clamp(56px,9vw,112px); font-weight:900; line-height:0.86; letter-spacing:-4px; }
+  .hero-title .t1 { display:block; color:var(--text); }
+  .hero-title .t2 {
+    display:block;
+    background:linear-gradient(90deg,#ff3d6e,#ff8c00,#ffe600);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .hero-sub {
+    font-family:'DM Mono',monospace; font-size:12px;
+    color:var(--muted); line-height:1.9; margin-top:20px; max-width:380px;
+  }
+  .hero-right { display:flex; flex-direction:column; gap:16px; align-items:flex-end; }
+  .stats-row { display:flex; border:1px solid var(--border); background:var(--surface); }
+  .stat-b { padding:16px 22px; text-align:center; border-right:1px solid var(--border); min-width:88px; }
+  .stat-b:last-child { border-right:none; }
+  .stat-n { font-size:30px; font-weight:900; line-height:1; display:block; }
+  .stat-l { font-family:'DM Mono',monospace; font-size:9px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-top:4px; display:block; }
+
+  /* ── MARQUEE ── */
+  .marquee-wrap {
+    position:relative; z-index:1;
+    border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+    background:var(--surface); padding:9px 0; overflow:hidden;
+  }
+  .marquee-inner {
+    display:flex; gap:56px; white-space:nowrap;
+    animation:marquee 32s linear infinite;
+    font-family:'DM Mono',monospace; font-size:11px;
+    color:var(--muted); letter-spacing:2px;
+  }
+  @keyframes marquee { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+  .marquee-inner .hi { color:#ffd700; }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    position:relative; z-index:1;
+    max-width:1200px; margin:0 auto;
+    padding:48px 40px 20px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .section-label h2 { font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); letter-spacing:3px; text-transform:uppercase; }
+  .section-label .cnt { font-family:'DM Mono',monospace; font-size:10px; background:var(--dim); color:var(--muted); padding:4px 12px; border:1px solid var(--border); }
+
+  /* ── GAME GRID ── */
+  .games-grid {
+    position:relative; z-index:1;
+    max-width:1200px; margin:0 auto;
+    padding:0 40px 72px;
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:20px;
+  }
+
+  /* ── CARD ── */
+  .game-card {
+    display:block; text-decoration:none; color:inherit;
+    border:1px solid var(--border); background:var(--surface);
+    position:relative; overflow:hidden;
+    transition:border-color .25s, transform .25s, box-shadow .25s;
+  }
+  .game-card:hover {
+    border-color:var(--accent); transform:translateY(-5px);
+    box-shadow:0 16px 48px rgba(0,0,0,0.6), 0 0 0 1px var(--accent);
+  }
+  .game-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background:var(--accent); transform:scaleX(0); transform-origin:left;
+    transition:transform .3s ease; z-index:2;
+  }
+  .game-card:hover::before { transform:scaleX(1); }
+
+  .card-preview { height:168px; position:relative; overflow:hidden; border-bottom:1px solid var(--border); }
+  .card-preview canvas { width:100%; height:100%; display:block; }
+
+  .card-body { padding:18px 20px 15px; }
+  .card-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:8px; }
+  .card-name { font-size:17px; font-weight:900; letter-spacing:-0.5px; }
+  .card-genre { font-family:'DM Mono',monospace; font-size:9px; color:var(--muted); letter-spacing:1.5px; margin-top:2px; }
+  .badge { font-family:'DM Mono',monospace; font-size:9px; padding:3px 9px; border:1px solid; letter-spacing:1px; flex-shrink:0; margin-top:2px; }
+  .badge-live { color:#39ff14; border-color:#39ff14; }
+  .card-desc { font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); line-height:1.7; margin:10px 0 14px; }
+  .card-footer { display:flex; align-items:center; justify-content:space-between; padding-top:12px; border-top:1px solid var(--border); }
+  .card-num { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); }
+  .card-play { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:1px; color:var(--accent); display:flex; align-items:center; gap:6px; transition:gap .2s; }
+  .game-card:hover .card-play { gap:12px; }
+
+  /* ── SCORES ── */
+  .scores-section { position:relative; z-index:1; background:var(--surface); border-top:1px solid var(--border); padding:64px 40px; }
+  .scores-inner { max-width:1200px; margin:0 auto; }
+  .scores-inner h2 { font-size:clamp(28px,4vw,48px); font-weight:900; letter-spacing:-2px; margin-bottom:6px; }
+  .scores-sub { font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); letter-spacing:1px; margin-bottom:36px; }
+  .scores-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:1px; border:1px solid var(--border); }
+  .score-game { padding:20px; background:var(--bg); }
+  .sgame-title { font-size:13px; font-weight:800; margin-bottom:12px; display:flex; justify-content:space-between; }
+  .sgame-title span { font-family:'DM Mono',monospace; font-size:9px; color:var(--muted); font-weight:400; }
+  .score-row { display:flex; align-items:center; padding:6px 0; border-bottom:1px solid var(--border); font-family:'DM Mono',monospace; font-size:11px; }
+  .score-row:last-child { border-bottom:none; }
+  .srank { color:var(--muted); width:20px; }
+  .sval { color:#ffd700; margin-left:auto; }
+  .score-empty { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); padding:14px 0; text-align:center; }
+
+  /* ── ABOUT ── */
+  .about-section {
+    position:relative; z-index:1;
+    max-width:1200px; margin:0 auto;
+    padding:64px 40px 80px;
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:60px; align-items:start;
+    border-top:1px solid var(--border);
+  }
+  .about-left h2 { font-size:clamp(32px,4vw,52px); font-weight:900; letter-spacing:-2px; line-height:1; margin-bottom:20px; }
+  .about-left p { font-family:'DM Mono',monospace; font-size:12px; color:var(--muted); line-height:1.9; }
+  .tech-stack { display:flex; flex-wrap:wrap; gap:8px; margin-top:24px; }
+  .tech-pill { font-family:'DM Mono',monospace; font-size:10px; padding:5px 14px; border:1px solid var(--border); color:var(--muted); }
+  .credit-row { display:flex; justify-content:space-between; align-items:baseline; padding:13px 0; border-bottom:1px solid var(--border); }
+  .credit-row:first-child { border-top:1px solid var(--border); }
+  .credit-role { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:1px; }
+  .credit-name { font-size:14px; font-weight:700; }
+
+  /* ── FOOTER ── */
+  footer {
+    position:relative; z-index:1; border-top:1px solid var(--border);
+    padding:20px 40px; display:flex; align-items:center; justify-content:space-between;
+  }
+  footer p { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); }
+  .footer-logo { font-size:15px; font-weight:900; }
+  .footer-logo em { font-style:normal; color:#ff3d6e; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  .fade-up { opacity:0; animation:fadeUp .5s ease forwards; }
+  .game-card:nth-child(1){animation-delay:.04s}
+  .game-card:nth-child(2){animation-delay:.09s}
+  .game-card:nth-child(3){animation-delay:.14s}
+  .game-card:nth-child(4){animation-delay:.19s}
+  .game-card:nth-child(5){animation-delay:.24s}
+
+  @media(max-width:768px){
+    nav{padding:0 20px} nav ul{gap:16px}
+    .hero{grid-template-columns:1fr;padding:40px 20px} .hero-right{align-items:flex-start}
+    .games-grid{padding:0 20px 48px;grid-template-columns:1fr}
+    .section-label{padding:36px 20px 16px}
+    .about-section{grid-template-columns:1fr;padding:40px 20px;gap:36px}
+    .scores-section{padding:40px 20px}
+    footer{padding:16px 20px;flex-direction:column;gap:6px;text-align:center}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<nav>
+  <div class="logo">fun<em>games</em></div>
+  <ul>
+    <li><a href="#games">games</a></li>
+    <li><a href="#scores">scores</a></li>
+    <li><a href="#about">over ons</a></li>
+  </ul>
+  <div class="nav-insert">⬤ INSERT COIN</div>
+</nav>
+
+<section class="hero">
+  <div>
+    <h1 class="hero-title"><span class="t1">FUN</span><span class="t2">GAMES.</span></h1>
+    <p class="hero-sub">Zelfgemaakte arcade games, gebouwd met Claude. Van candy chaos tot zombie horror tot space battles — elk spel een nieuw experiment.</p>
+  </div>
+  <div class="hero-right">
+    <div class="stats-row">
+      <div class="stat-b"><span class="stat-n" style="color:#ff3d6e">4</span><span class="stat-l">Games</span></div>
+      <div class="stat-b"><span class="stat-n" style="color:#ffd700" id="stat-hi">—</span><span class="stat-l">Hi-score</span></div>
+      <div class="stat-b"><span class="stat-n" style="color:#39ff14">∞</span><span class="stat-l">Fun</span></div>
+    </div>
+    <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-align:right;line-height:1.9">
+      ← ↑ → ↓ &nbsp;|&nbsp; WASD &nbsp;|&nbsp; SPACE<br>
+      <span style="color:#2a2a4a">// built with Claude · 2026</span>
+    </div>
+  </div>
+</section>
+
+<div class="marquee-wrap">
+  <div class="marquee-inner">
+    <span class="hi">🎮 INSERT COIN</span> &nbsp;·&nbsp; OM NOM NOM &nbsp;·&nbsp; EAT THEM BRAINZZZ &nbsp;·&nbsp; WARS WITH THE STARS &nbsp;·&nbsp; 67 PONG &nbsp;·&nbsp; BREAKOUT &nbsp;·&nbsp;
+    <span class="hi">🎮 INSERT COIN</span> &nbsp;·&nbsp; OM NOM NOM &nbsp;·&nbsp; EAT THEM BRAINZZZ &nbsp;·&nbsp; WARS WITH THE STARS &nbsp;·&nbsp; 67 PONG &nbsp;·&nbsp; BREAKOUT &nbsp;·&nbsp;
+    <span class="hi">🎮 INSERT COIN</span> &nbsp;·&nbsp; OM NOM NOM &nbsp;·&nbsp; EAT THEM BRAINZZZ &nbsp;·&nbsp; WARS WITH THE STARS &nbsp;·&nbsp; 67 PONG &nbsp;·&nbsp; BREAKOUT &nbsp;·&nbsp;
+  </div>
+</div>
+
+<section id="games">
+  <div class="section-label">
+    <h2>// arcade catalog</h2>
+    <div class="cnt">4 games live</div>
+  </div>
+  <div class="games-grid">
+
+    <a href="om-nom-nom.html" class="game-card fade-up" style="--accent:#ff44aa">
+      <div class="card-preview"><canvas id="c-candy" width="360" height="168"></canvas></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div><div class="card-name">Om Nom Nom</div><div class="card-genre">Breakout · Candy Edition</div></div>
+          <span class="badge badge-live">● Live</span>
+        </div>
+        <p class="card-desc">Brik snoepblokjes kapot, vang power-ups, ontplof bommen. Regenboog = mega bonus. Candy chaos.</p>
+        <div class="card-footer"><span class="card-num">🍬 Game 05</span><span class="card-play">Speel ▶</span></div>
+      </div>
+    </a>
+
+    <a href="eat-them-brainzzz.html" class="game-card fade-up" style="--accent:#4caf2a">
+      <div class="card-preview"><canvas id="c-zombie" width="360" height="168"></canvas></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div><div class="card-name">Eat Them Brainzzz</div><div class="card-genre">Snake · Zombie Edition</div></div>
+          <span class="badge badge-live">● Live</span>
+        </div>
+        <p class="card-desc">Kruip op je buik. Sleep je verlamde benen. Eet hersenen. Word langer en rotter.</p>
+        <div class="card-footer"><span class="card-num">🧟 Game 04</span><span class="card-play">Speel ▶</span></div>
+      </div>
+    </a>
+
+    <a href="67pong.html" class="game-card fade-up" style="--accent:#ffe600">
+      <div class="card-preview"><canvas id="c-pong" width="360" height="168"></canvas></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div><div class="card-name">67 Pong</div><div class="card-genre">Pong · Scary Song Edition</div></div>
+          <span class="badge badge-live">● Live</span>
+        </div>
+        <p class="card-desc">Hand 6 vs hand 7. Bij exact 6-7 explodeert het scherm. Easter egg verborgen in elke potje.</p>
+        <div class="card-footer"><span class="card-num">🤙 Game 03</span><span class="card-play">Speel ▶</span></div>
+      </div>
+    </a>
+
+    <a href="wars-with-the-stars.html" class="game-card fade-up" style="--accent:#aa44ff">
+      <div class="card-preview"><canvas id="c-space" width="360" height="168"></canvas></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div><div class="card-name">Wars with the Stars</div><div class="card-genre">Invaders · Star Wars Edition</div></div>
+          <span class="badge badge-live">● Live</span>
+        </div>
+        <p class="card-desc">TIE Fighters in golven. Death Star als bonus. X-Wing als jouw schip. May the code be with you.</p>
+        <div class="card-footer"><span class="card-num">🚀 Game 02</span><span class="card-play">Speel ▶</span></div>
+      </div>
+    </a>
+
+
+
+  </div>
+</section>
+
+<section id="scores" class="scores-section">
+  <div class="scores-inner">
+    <h2>Hall of Fame</h2>
+    <p class="scores-sub">// jouw lokale highscores per game</p>
+    <div class="scores-grid">
+      <div class="score-game"><div class="sgame-title">Om Nom Nom <span>🍬 candy</span></div><div id="sc-candy"><div class="score-empty">Nog geen score</div></div></div>
+      <div class="score-game"><div class="sgame-title">Eat Them Brainzzz <span>🧟 snake</span></div><div id="sc-zombie"><div class="score-empty">Nog geen score</div></div></div>
+      <div class="score-game"><div class="sgame-title">67 Pong <span>🤙 pong</span></div><div id="sc-pong"><div class="score-empty">Nog geen score</div></div></div>
+      <div class="score-game"><div class="sgame-title">Wars with the Stars <span>🚀 space</span></div><div id="sc-space"><div class="score-empty">Nog geen score</div></div></div>
+
+    </div>
+  </div>
+</section>
+
+<section id="about" class="about-section">
+  <div class="about-left">
+    <h2>Over<br>fungames</h2>
+    <p>fungames is een zijproject waarbij we leren hoe Claude werkt door samen games te bouwen. Van simpele 8-bit classics naar steeds gekker en creatiever.<br><br>Elk spel is een experiment: wat kan Claude maken? Wat gaat er fout? Hoe debug je samen met AI? De games zijn het resultaat — het leerproces is het doel.</p>
+    <div class="tech-stack">
+      <span class="tech-pill">HTML5 Canvas</span>
+      <span class="tech-pill">Vanilla JS</span>
+      <span class="tech-pill">Claude AI</span>
+      <span class="tech-pill">Web Audio API</span>
+      <span class="tech-pill">GitHub Pages</span>
+    </div>
+  </div>
+  <div class="about-right">
+    <div class="credit-row"><span class="credit-role">Gemaakt door</span><span class="credit-name">fungames team</span></div>
+    <div class="credit-row"><span class="credit-role">Gebouwd met</span><span class="credit-name">Claude (Anthropic)</span></div>
+
+    <div class="credit-row"><span class="credit-role">Game 02</span><span class="credit-name">Wars with the Stars</span></div>
+    <div class="credit-row"><span class="credit-role">Game 03</span><span class="credit-name">67 Pong</span></div>
+    <div class="credit-row"><span class="credit-role">Game 04</span><span class="credit-name">Eat Them Brainzzz</span></div>
+    <div class="credit-row"><span class="credit-role">Game 05</span><span class="credit-name">Om Nom Nom</span></div>
+    <div class="credit-row"><span class="credit-role">Status</span><span class="credit-name" style="color:#39ff14">● 4 games live</span></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">fun<em>games</em></div>
+  <p>Gebouwd met Claude · GitHub Pages · 2026</p>
+  <p>4 games live · meer volgen</p>
+</footer>
+
+<script>
+// ── STARS ──
+(function(){
+  const c=document.getElementById('stars');
+  c.width=window.innerWidth; c.height=window.innerHeight;
+  const cx=c.getContext('2d');
+  const stars=Array.from({length:200},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5,t:Math.random()*Math.PI*2,spd:0.006+Math.random()*0.012}));
+  function draw(){
+    cx.clearRect(0,0,c.width,c.height);
+    stars.forEach(s=>{s.t+=s.spd;cx.globalAlpha=0.25+Math.sin(s.t)*0.25;cx.fillStyle='#fff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,Math.PI*2);cx.fill();});
+    cx.globalAlpha=1; requestAnimationFrame(draw);
+  }
+  draw();
+  window.addEventListener('resize',()=>{c.width=window.innerWidth;c.height=window.innerHeight;});
+})();
+
+// ── HIGHSCORES ──
+function loadHi(id,key,label){
+  const v=localStorage.getItem(key); if(!v)return;
+  document.getElementById(id).innerHTML=`<div class="score-row"><span class="srank">#1</span><span style="font-family:'DM Mono',monospace;font-size:11px;color:#888;flex:1;margin-left:8px">${label}</span><span class="sval">${parseInt(v).toLocaleString()}</span></div>`;
+}
+loadHi('sc-candy','fg_omnomnom_hi','Candy Record');
+loadHi('sc-zombie','fg_brainzzz_hi','Breinen Record');
+loadHi('sc-space','fg_wars_hi','Kill Record');
+const best=Math.max(...['fg_omnomnom_hi','fg_brainzzz_hi','fg_wars_hi'].map(k=>parseInt(localStorage.getItem(k)||'0')));
+if(best>0) document.getElementById('stat-hi').textContent=best.toLocaleString();
+
+// ── PREVIEW: CANDY ──
+(function(){
+  const c=document.getElementById('c-candy'),cx=c.getContext('2d'),W=c.width,H=c.height;
+  const cols=10,rows=4,bW=Math.floor((W-16)/cols)-2,bH=16;
+  const CC=[['#ff4488','#ff99cc'],['#44ccff','#aaeeff'],['#aaff44','#ccff88'],['#ffaa00','#ffdd88'],['#cc44ff','#ee99ff'],['#ff6644','#ffaa88']];
+  let bricks=[],ball={x:W/2,y:H-36,vx:2.4,vy:-2.8},py=H-12,px=W/2-38,parts=[];
+  for(let r=0;r<rows;r++)for(let ec=0;ec<cols;ec++){const col=CC[Math.floor(Math.random()*CC.length)];bricks.push({x:8+ec*(bW+2),y:12+r*(bH+3),col,alive:true});}
+  function loop(){
+    cx.fillStyle='#1a0a2e';cx.fillRect(0,0,W,H);
+    px+=(ball.x-38-px)*0.09;px=Math.max(0,Math.min(W-76,px));
+    ball.x+=ball.vx;ball.y+=ball.vy;
+    if(ball.x<5||ball.x>W-5)ball.vx*=-1;
+    if(ball.y<5)ball.vy=Math.abs(ball.vy);
+    if(ball.y>H+10){ball.x=W/2;ball.y=H-36;ball.vy=-2.8;}
+    if(ball.vy>0&&ball.y+5>=py&&ball.x>=px&&ball.x<=px+76)ball.vy=-Math.abs(ball.vy);
+    for(const b of bricks){
+      if(!b.alive)continue;
+      if(ball.x+5>b.x&&ball.x-5<b.x+bW&&ball.y+5>b.y&&ball.y-5<b.y+bH){
+        b.alive=false;ball.vy*=-1;
+        for(let i=0;i<8;i++){const a=Math.random()*Math.PI*2;parts.push({x:b.x+bW/2,y:b.y+bH/2,vx:Math.cos(a)*3,vy:Math.sin(a)*3,life:1,col:b.col[0]});}
+        break;
+      }
+    }
+    if(bricks.every(b=>!b.alive))bricks.forEach(b=>b.alive=true);
+    bricks.forEach(b=>{
+      if(!b.alive)return;
+      const g=cx.createLinearGradient(b.x,b.y,b.x,b.y+bH);g.addColorStop(0,b.col[0]);g.addColorStop(1,b.col[1]+'88');
+      cx.fillStyle=g;cx.beginPath();cx.roundRect(b.x,b.y,bW,bH,5);cx.fill();
+      cx.fillStyle='rgba(255,255,255,0.35)';cx.beginPath();cx.roundRect(b.x+3,b.y+2,bW-6,4,2);cx.fill();
+    });
+    for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.life-=0.05;if(p.life<=0){parts.splice(i,1);continue;}cx.globalAlpha=p.life;cx.fillStyle=p.col;cx.beginPath();cx.arc(p.x,p.y,3*p.life,0,Math.PI*2);cx.fill();}
+    cx.globalAlpha=1;
+    const g2=cx.createLinearGradient(px,py,px,py+8);g2.addColorStop(0,'#ff88dd');g2.addColorStop(1,'#aa00ff');
+    cx.fillStyle=g2;cx.beginPath();cx.roundRect(px,py,76,8,4);cx.fill();
+    cx.shadowColor='#fff';cx.shadowBlur=8;cx.fillStyle='#fff';cx.beginPath();cx.arc(ball.x,ball.y,5,0,Math.PI*2);cx.fill();cx.shadowBlur=0;
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+// ── PREVIEW: ZOMBIE ──
+(function(){
+  const c=document.getElementById('c-zombie'),cx=c.getContext('2d'),W=c.width,H=c.height;
+  const COLS=16,ROWS=10,CELL=Math.floor(Math.min(W/COLS,H/ROWS));
+  let snake=[{x:8,y:5},{x:7,y:5},{x:6,y:5}],dir={x:1,y:0},food={x:12,y:3};
+  setInterval(()=>{
+    const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+    if(head.x<0||head.x>=COLS||head.y<0||head.y>=ROWS){snake=[{x:8,y:5},{x:7,y:5},{x:6,y:5}];return;}
+    snake.unshift(head);
+    if(head.x===food.x&&head.y===food.y){food={x:Math.floor(Math.random()*COLS),y:Math.floor(Math.random()*ROWS)};}
+    else snake.pop();
+    const dx=food.x-head.x,dy=food.y-head.y;
+    if(Math.abs(dx)>Math.abs(dy))dir={x:dx>0?1:-1,y:0};else dir={x:0,y:dy>0?1:-1};
+  },220);
+  function draw(){
+    cx.fillStyle='#0a0a08';cx.fillRect(0,0,W,H);
+    cx.strokeStyle='#0f0f0d';cx.lineWidth=0.5;
+    for(let x=0;x<=COLS;x++){cx.beginPath();cx.moveTo(x*CELL,0);cx.lineTo(x*CELL,ROWS*CELL);cx.stroke();}
+    for(let y=0;y<=ROWS;y++){cx.beginPath();cx.moveTo(0,y*CELL);cx.lineTo(COLS*CELL,y*CELL);cx.stroke();}
+    snake.forEach((s,i)=>{
+      const fade=1-(i/snake.length)*0.6,rg=Math.floor(140-i*(80/snake.length));
+      cx.fillStyle=`rgba(${20+i},${rg},12,${fade})`;cx.fillRect(s.x*CELL+1,s.y*CELL+1,CELL-2,CELL-2);
+    });
+    const h=snake[0];
+    cx.fillStyle='#ff0000';cx.shadowColor='#ff0000';cx.shadowBlur=5;
+    cx.fillRect(h.x*CELL+3,h.y*CELL+3,3,3);cx.fillRect(h.x*CELL+CELL-6,h.y*CELL+3,3,3);cx.shadowBlur=0;
+    cx.fillStyle='#ff8fa0';cx.beginPath();cx.arc(food.x*CELL+CELL/2,food.y*CELL+CELL/2,CELL*0.38,0,Math.PI*2);cx.fill();
+    cx.fillStyle='#ff6070';cx.fillRect(food.x*CELL+3,food.y*CELL+CELL/2-1,CELL-6,2);
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── PREVIEW: PONG ──
+(function(){
+  const c=document.getElementById('c-pong'),cx=c.getContext('2d'),W=c.width,H=c.height;
+  let ball={x:W/2,y:H/2,vx:3.2,vy:2.2},p1y=H/2-28,p2y=H/2-28;
+  const PW=14,PH=56,PM=14;
+  function loop(){
+    cx.fillStyle='#0c0c0c';cx.fillRect(0,0,W,H);
+    cx.setLineDash([8,8]);cx.strokeStyle='#1e1e1e';cx.lineWidth=2;cx.beginPath();cx.moveTo(W/2,0);cx.lineTo(W/2,H);cx.stroke();cx.setLineDash([]);
+    ball.x+=ball.vx;ball.y+=ball.vy;
+    if(ball.y<6||ball.y>H-6)ball.vy*=-1;
+    if(ball.x<PM+PW+6&&ball.y>p1y&&ball.y<p1y+PH){ball.vx=Math.abs(ball.vx);}
+    if(ball.x>W-PM-PW-6&&ball.y>p2y&&ball.y<p2y+PH){ball.vx=-Math.abs(ball.vx);}
+    if(ball.x<0||ball.x>W){ball.x=W/2;ball.y=H/2;ball.vx=3.2*(ball.vx>0?-1:1);}
+    p1y+=(ball.y-PH/2-p1y)*0.08;p2y+=(ball.y-PH/2-p2y)*0.08;
+    p1y=Math.max(0,Math.min(H-PH,p1y));p2y=Math.max(0,Math.min(H-PH,p2y));
+    // Left hand (6)
+    cx.fillStyle='#ff3d00';cx.fillRect(PM,p1y+PH*0.7,PW,PH*0.14);
+    cx.fillStyle='#f0c090';cx.beginPath();cx.roundRect(PM+1,p1y+PH*0.1,PW-2,PH*0.62,3);cx.fill();
+    for(let f=0;f<4;f++){cx.fillStyle='#f0c090';cx.beginPath();cx.roundRect(PM+2+f*2.6,p1y,2.2,PH*0.12,1);cx.fill();}
+    cx.fillStyle='#111';cx.font=`bold ${PW*0.85}px 'DM Mono'`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('6',PM+PW/2,p1y+PH*0.44);
+    // Right hand (7)
+    cx.fillStyle='#0057ff';cx.fillRect(W-PM-PW,p2y+PH*0.7,PW,PH*0.14);
+    cx.fillStyle='#f0c090';cx.beginPath();cx.roundRect(W-PM-PW+1,p2y+PH*0.1,PW-2,PH*0.62,3);cx.fill();
+    for(let f=0;f<4;f++){cx.fillStyle='#f0c090';cx.beginPath();cx.roundRect(W-PM-PW+2+f*2.6,p2y,2.2,PH*0.12,1);cx.fill();}
+    cx.fillStyle='#111';cx.fillText('7',W-PM-PW/2,p2y+PH*0.44);
+    // Ball face
+    cx.fillStyle='#fad5a5';cx.shadowColor='#fff';cx.shadowBlur=6;
+    cx.beginPath();cx.arc(ball.x,ball.y,7,0,Math.PI*2);cx.fill();cx.shadowBlur=0;
+    cx.fillStyle='#222';cx.beginPath();cx.arc(ball.x-2,ball.y-1,1.5,0,Math.PI*2);cx.fill();cx.beginPath();cx.arc(ball.x+2,ball.y-1,1.5,0,Math.PI*2);cx.fill();
+    cx.beginPath();cx.arc(ball.x,ball.y+2,3,0,Math.PI);cx.fill();
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+// ── PREVIEW: SPACE ──
+(function(){
+  const c=document.getElementById('c-space'),cx=c.getContext('2d'),W=c.width,H=c.height;
+  const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4,spd:0.3+Math.random()*0.6}));
+  let enemies=[];
+  for(let r=0;r<3;r++)for(let ec=0;ec<8;ec++)enemies.push({x:28+ec*38,y:18+r*22,alive:true,t:Math.random()*Math.PI*2});
+  let ship={x:W/2,y:H-22},lasers=[],eLasers=[],t=0;
+  setInterval(()=>{
+    if(Math.random()<0.3){const live=enemies.filter(e=>e.alive);if(live.length){const e=live[Math.floor(Math.random()*live.length)];eLasers.push({x:e.x,y:e.y,vy:4});}}
+    lasers.push({x:ship.x,y:ship.y,vy:-6});
+  },600);
+  function loop(){
+    t++;
+    cx.fillStyle='#04040c';cx.fillRect(0,0,W,H);
+    stars.forEach(s=>{s.y+=s.spd;if(s.y>H)s.y=0;cx.globalAlpha=0.55;cx.fillStyle='#fff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,Math.PI*2);cx.fill();});
+    cx.globalAlpha=1;
+    enemies.forEach(e=>{
+      if(!e.alive)return;e.t+=0.04;const bob=Math.sin(e.t)*3;
+      cx.fillStyle='#9999aa';cx.fillRect(e.x-6,e.y+bob-5,12,10);
+      cx.fillStyle='#666677';cx.fillRect(e.x-12,e.y+bob-7,5,14);cx.fillRect(e.x+7,e.y+bob-7,5,14);
+      cx.fillStyle='#ff3300';cx.shadowColor='#ff3300';cx.shadowBlur=4;cx.fillRect(e.x-1,e.y+bob-1,2,2);cx.shadowBlur=0;
+    });
+    cx.fillStyle='#aaaacc';cx.fillRect(ship.x-3,ship.y-10,6,12);cx.fillRect(ship.x-10,ship.y-2,20,4);
+    cx.fillStyle='#ff3300';cx.shadowColor='#ff3300';cx.shadowBlur=6;cx.fillRect(ship.x-12,ship.y+2,3,4);cx.fillRect(ship.x+9,ship.y+2,3,4);cx.shadowBlur=0;
+    lasers.forEach((l,i)=>{l.y+=l.vy;cx.fillStyle='#39ff14';cx.shadowColor='#39ff14';cx.shadowBlur=4;cx.fillRect(l.x-1,l.y,2,8);cx.shadowBlur=0;
+      const hit=enemies.find(e=>e.alive&&Math.abs(e.x-l.x)<10&&Math.abs(e.y-l.y)<10);
+      if(hit){hit.alive=false;lasers.splice(i,1);setTimeout(()=>{hit.alive=true;},1800);}
+      if(l.y<-10)lasers.splice(i,1);
+    });
+    eLasers.forEach((l,i)=>{l.y+=l.vy;cx.fillStyle='#ff2200';cx.shadowColor='#ff2200';cx.shadowBlur=3;cx.fillRect(l.x-1,l.y,2,6);cx.shadowBlur=0;if(l.y>H)eLasers.splice(i,1);});
+    ship.x=80+Math.sin(t*0.022)*(W-160);
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+
+</script>
+</body>
+</html>

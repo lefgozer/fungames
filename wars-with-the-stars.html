@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WARS WITH THE STARS — fungames</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #04040c;
+    --text: #e8e4f0;
+    --muted: #3a3a5a;
+    --laser: #39ff14;
+    --laser-enemy: #ff2200;
+    --tie: #aaaacc;
+    --xwing: #ddccaa;
+    --deathstar: #ff9900;
+    --border: #12122a;
+    --gold: #ffe44d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Syne', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  a.back {
+    position: fixed;
+    top: 20px; left: 24px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 1px;
+    z-index: 10;
+    transition: color 0.2s;
+  }
+  a.back:hover { color: var(--text); }
+
+  .hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    z-index: 10;
+  }
+
+  .hud-center { display: flex; gap: 40px; align-items: center; }
+
+  .hud-stat .lbl {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: block;
+  }
+  .hud-stat .val {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .hud-stat .val.green { color: var(--laser); text-shadow: 0 0 8px var(--laser); }
+
+  .hud-lives { display: flex; gap: 8px; align-items: center; }
+  .life-xwing {
+    width: 22px; height: 14px;
+    opacity: 1;
+    transition: opacity 0.3s;
+  }
+  .life-xwing.dead { opacity: 0.15; }
+
+  .hud-right {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    display: flex; gap: 16px;
+  }
+  .key {
+    background: #0e0e22;
+    border: 1px solid #2a2a44;
+    padding: 2px 7px;
+    border-radius: 3px;
+    color: var(--text);
+    font-size: 10px;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    margin-top: 54px;
+  }
+
+  canvas { display: block; }
+
+  /* Overlay */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(4,4,12,0.94);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+  }
+  .overlay.hidden { display: none; }
+
+  .crawl-wrap {
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .ov-pretitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 4px;
+    margin-bottom: 10px;
+  }
+
+  .ov-title {
+    font-size: clamp(28px, 7vw, 52px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 0.95;
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(255,228,77,0.4);
+    margin-bottom: 6px;
+  }
+
+  .ov-episode {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+  }
+
+  .ov-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: #7777aa;
+    line-height: 1.8;
+    margin-bottom: 28px;
+    max-width: 280px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .ov-score {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .ov-score strong {
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .ov-hi {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    margin-bottom: 24px;
+    letter-spacing: 1px;
+    min-height: 18px;
+  }
+
+  .ov-btn {
+    padding: 14px 40px;
+    background: var(--gold);
+    color: #04040c;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    box-shadow: 0 0 20px rgba(255,228,77,0.3);
+  }
+  .ov-btn:hover { opacity: 0.85; }
+
+  .wave-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+  }
+
+  #stars-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .canvas-wrap, .hud { position: relative; z-index: 1; }
+  .canvas-wrap { position: relative; }
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+<a href="../../index.html" class="back">← lobby</a>
+
+<div class="hud">
+  <div style="width:80px"></div>
+  <div class="hud-center">
+    <div class="hud-stat">
+      <span class="lbl">Score</span>
+      <span class="val green" id="score-val">0</span>
+    </div>
+    <div class="hud-stat">
+      <span class="lbl">Record</span>
+      <span class="val" id="hi-val">0</span>
+    </div>
+    <div class="hud-stat">
+      <span class="lbl">Wave</span>
+      <span class="val" id="wave-val">1</span>
+    </div>
+    <div class="hud-stat">
+      <span class="lbl">Levens</span>
+      <div class="hud-lives" id="lives-display"></div>
+    </div>
+  </div>
+  <div class="hud-right">
+    <span><span class="key">←→</span> vliegen</span>
+    <span><span class="key">Space</span> vuren</span>
+  </div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="game"></canvas>
+
+  <!-- Start -->
+  <div class="overlay" id="overlay-start">
+    <div class="ov-pretitle">FUNGAMES PRESENTEERT</div>
+    <div class="ov-title">WARS WITH<br>THE STARS</div>
+    <div class="ov-episode">// een knipoog naar een ver, ver sterrenstelsel</div>
+    <div class="ov-text">
+      Het Galactische Rijk rukt op.<br>
+      TIE Fighters zwermen door de ruimte.<br>
+      Jij bent de laatste X-Wing piloot.<br>
+      Bescherm de Republiek.
+    </div>
+    <button class="ov-btn" onclick="startGame()">▶ MAY THE CODE BE WITH YOU</button>
+  </div>
+
+  <!-- Wave clear -->
+  <div class="overlay hidden" id="overlay-wave">
+    <div class="wave-badge" id="wave-badge">WAVE 2</div>
+    <div class="ov-title" style="font-size:44px; color:var(--laser); text-shadow: 0 0 20px var(--laser)">SECTOR<br>VRIJ!</div>
+    <div class="ov-episode" style="margin-top:8px">volgende golf TIE Fighters nadert</div>
+    <br>
+    <button class="ov-btn" onclick="startWave()">▶ DOORGAAN</button>
+  </div>
+
+  <!-- Game over -->
+  <div class="overlay hidden" id="overlay-dead">
+    <div class="ov-pretitle">DE DUISTERE KANT HEEFT GEWONNEN</div>
+    <div class="ov-title" style="color:#ff2200; text-shadow: 0 0 30px rgba(255,34,0,0.5)">DE KRACHT<br>VERLIET JE</div>
+    <div class="ov-episode">// de republiek is gevallen</div>
+    <div class="ov-score">Score: <strong id="dead-score">0</strong></div>
+    <div class="ov-hi" id="dead-hi"></div>
+    <button class="ov-btn" onclick="restartGame()">↺ NIEUWE HOOP</button>
+  </div>
+</div>
+
+<script>
+// ── AUDIO (Web Audio API — geen bestanden nodig) ──
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function getAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  return audioCtx;
+}
+
+function playPew() {
+  try {
+    const ac = getAudio();
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.type = 'square';
+    o.frequency.setValueAtTime(880, ac.currentTime);
+    o.frequency.exponentialRampToValueAtTime(220, ac.currentTime + 0.12);
+    g.gain.setValueAtTime(0.15, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.12);
+    o.start(); o.stop(ac.currentTime + 0.12);
+  } catch(e) {}
+}
+
+function playEnemyPew() {
+  try {
+    const ac = getAudio();
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(440, ac.currentTime);
+    o.frequency.exponentialRampToValueAtTime(110, ac.currentTime + 0.18);
+    g.gain.setValueAtTime(0.1, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.18);
+    o.start(); o.stop(ac.currentTime + 0.18);
+  } catch(e) {}
+}
+
+function playExplosion() {
+  try {
+    const ac = getAudio();
+    const buf = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random()*2-1) * (1 - i/data.length);
+    const src = ac.createBufferSource();
+    const g = ac.createGain();
+    src.buffer = buf; src.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(0.3, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.2);
+    src.start();
+  } catch(e) {}
+}
+
+function playDeathStar() {
+  try {
+    const ac = getAudio();
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.type = 'sine';
+    o.frequency.setValueAtTime(200, ac.currentTime);
+    o.frequency.exponentialRampToValueAtTime(600, ac.currentTime + 0.3);
+    g.gain.setValueAtTime(0.2, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.3);
+    o.start(); o.stop(ac.currentTime + 0.3);
+  } catch(e) {}
+}
+
+// ── CANVAS ──
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const starsCanvas = document.getElementById('stars-canvas');
+const sCtx = starsCanvas.getContext('2d');
+
+const W = Math.min(600, window.innerWidth);
+const H = Math.min(window.innerHeight - 54, 680);
+canvas.width = W;
+canvas.height = H;
+starsCanvas.width = window.innerWidth;
+starsCanvas.height = window.innerHeight;
+
+// ── STARS ──
+const stars = Array.from({length: 180}, () => ({
+  x: Math.random() * window.innerWidth,
+  y: Math.random() * window.innerHeight,
+  r: Math.random() * 1.8,
+  speed: 0.2 + Math.random() * 0.6,
+  alpha: 0.2 + Math.random() * 0.8
+}));
+
+function drawStars() {
+  sCtx.clearRect(0, 0, starsCanvas.width, starsCanvas.height);
+  for (const s of stars) {
+    s.y += s.speed;
+    if (s.y > starsCanvas.height) { s.y = 0; s.x = Math.random() * starsCanvas.width; }
+    sCtx.globalAlpha = s.alpha * (0.7 + Math.sin(Date.now()/1000 + s.x) * 0.3);
+    sCtx.fillStyle = '#ffffff';
+    sCtx.beginPath();
+    sCtx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    sCtx.fill();
+  }
+  sCtx.globalAlpha = 1;
+}
+
+// ── GAME CONFIG ──
+const COLS = 11, ROWS = 4;
+const TIE_W = 36, TIE_H = 28;
+const PAD_X = 8, PAD_Y = 16;
+const PLAYER_W = 40, PLAYER_H = 22;
+const BULLET_W = 3, BULLET_H = 14;
+const SHIELD_COUNT = 4;
+
+// ── STATE ──
+let player, bullets, enemyBullets, enemies, shields, particles, deathStar;
+let score, hiScore, lives, wave, gameState;
+let enemyDir, enemyMoveInterval, enemyMoveTimer, enemyShootTimer;
+let shootCooldown, playerInvincible, playerInvincibleTimer;
+let deathStarTimer = 0;
+
+hiScore = parseInt(localStorage.getItem('fg_wars_hi') || '0');
+document.getElementById('hi-val').textContent = hiScore;
+
+// ── DRAW TIE FIGHTER (pixel art) ──
+// TIE Fighter: round cockpit + two solar panels
+function drawTIE(x, y, color, frame) {
+  const cx = x + TIE_W/2, cy = y + TIE_H/2;
+
+  // Solar panels (left & right wings)
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.85;
+
+  // Left panel
+  ctx.fillRect(x, y + 4, 10, TIE_H - 8);
+  ctx.fillRect(x, y + 4, 10, 3);
+  ctx.fillRect(x, y + TIE_H - 7, 10, 3);
+  // Horizontal strut left
+  ctx.fillRect(x + 10, cy - 2, 6, 4);
+
+  // Right panel
+  ctx.fillRect(x + TIE_W - 10, y + 4, 10, TIE_H - 8);
+  ctx.fillRect(x + TIE_W - 10, y + 4, 10, 3);
+  ctx.fillRect(x + TIE_W - 10, y + TIE_H - 7, 10, 3);
+  // Horizontal strut right
+  ctx.fillRect(x + TIE_W - 16, cy - 2, 6, 4);
+
+  // Cockpit (hexagonal)
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 8, 0, Math.PI*2);
+  ctx.fill();
+
+  // Cockpit window
+  ctx.fillStyle = frame === 0 ? '#001133' : '#002244';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5, 0, Math.PI*2);
+  ctx.fill();
+
+  // Window shine
+  ctx.fillStyle = 'rgba(100,180,255,0.5)';
+  ctx.beginPath();
+  ctx.arc(cx - 1, cy - 1, 2, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.globalAlpha = 1;
+}
+
+// ── DRAW X-WING ──
+function drawXWing(x, y, invincible) {
+  if (invincible && Math.floor(playerInvincibleTimer / 6) % 2 === 0) return;
+
+  const cx = x + PLAYER_W/2;
+
+  // Engine glow
+  ctx.shadowColor = '#ff6600';
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = '#ff4400';
+  ctx.fillRect(cx - 3, y + PLAYER_H - 2, 6, 4);
+  ctx.shadowBlur = 0;
+
+  // Body
+  ctx.fillStyle = '#ccbbaa';
+  ctx.fillRect(cx - 4, y + 4, 8, PLAYER_H - 6);
+
+  // Nose
+  ctx.fillStyle = '#ddccbb';
+  ctx.beginPath();
+  ctx.moveTo(cx, y);
+  ctx.lineTo(cx - 3, y + 6);
+  ctx.lineTo(cx + 3, y + 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // S-foils (X shape) — 4 wings
+  ctx.fillStyle = '#bbaa99';
+  // Top-left wing
+  ctx.fillRect(cx - 16, y + 6, 12, 3);
+  ctx.fillRect(cx - 18, y + 3, 4, 6);
+  // Top-right wing
+  ctx.fillRect(cx + 4, y + 6, 12, 3);
+  ctx.fillRect(cx + 14, y + 3, 4, 6);
+  // Bottom-left wing
+  ctx.fillRect(cx - 16, y + 14, 12, 3);
+  ctx.fillRect(cx - 18, y + 14, 4, 6);
+  // Bottom-right wing
+  ctx.fillRect(cx + 4, y + 14, 12, 3);
+  ctx.fillRect(cx + 14, y + 14, 4, 6);
+
+  // Red stripe
+  ctx.fillStyle = '#cc2200';
+  ctx.fillRect(cx - 4, y + 8, 8, 2);
+
+  // Cockpit
+  ctx.fillStyle = '#88aaff';
+  ctx.fillRect(cx - 2, y + 4, 4, 5);
+}
+
+// ── DRAW DEATH STAR (bonus) ──
+function drawDeathStar(ds) {
+  const { x, y, r } = ds;
+  const pulse = Math.sin(Date.now() / 200) * 0.1 + 0.9;
+
+  ctx.shadowColor = '#ff9900';
+  ctx.shadowBlur = 16 * pulse;
+
+  // Main sphere
+  ctx.fillStyle = '#555566';
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+
+  // Equator line
+  ctx.strokeStyle = '#333344';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.stroke();
+
+  // Superlaser dish
+  ctx.fillStyle = '#ff9900';
+  ctx.shadowColor = '#ff9900';
+  ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.arc(x - r*0.3, y - r*0.3, r*0.3, 0, Math.PI*2); ctx.fill();
+
+  // Inner dish
+  ctx.fillStyle = '#ffcc44';
+  ctx.beginPath(); ctx.arc(x - r*0.3, y - r*0.3, r*0.12, 0, Math.PI*2); ctx.fill();
+
+  ctx.shadowBlur = 0;
+
+  // Timer bar
+  const pct = ds.timer / ds.maxTimer;
+  ctx.fillStyle = '#222233';
+  ctx.fillRect(x - r, y + r + 4, r*2, 4);
+  ctx.fillStyle = pct > 0.4 ? '#ff9900' : '#ff2200';
+  ctx.fillRect(x - r, y + r + 4, r*2*pct, 4);
+}
+
+// ── INIT ──
+function initEnemies() {
+  enemies = [];
+  const totalW = COLS * (TIE_W + PAD_X) - PAD_X;
+  const startX = (W - totalW) / 2;
+  const startY = 64;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      // Different TIE types per row
+      const type = r === 0 ? 'interceptor' : r < 3 ? 'fighter' : 'bomber';
+      const color = r === 0 ? '#aaddff' : r < 3 ? '#aaaacc' : '#887788';
+      const pts = r === 0 ? 30 : r < 3 ? 20 : 10;
+      enemies.push({
+        x: startX + c * (TIE_W + PAD_X),
+        y: startY + r * (TIE_H + PAD_Y),
+        type, color, points: pts,
+        alive: true, frame: 0, row: r, col: c
+      });
+    }
+  }
+  enemyDir = 1;
+  enemyMoveInterval = Math.max(420 - wave * 28, 100);
+  enemyMoveTimer = 0;
+  enemyShootTimer = 0;
+  deathStar = null;
+  deathStarTimer = 0;
+}
+
+function initShields() {
+  shields = [];
+  const sw = 50, sh = 32, bs = 4;
+  const gap = (W - SHIELD_COUNT * sw) / (SHIELD_COUNT + 1);
+  for (let s = 0; s < SHIELD_COUNT; s++) {
+    const sx = gap + s * (sw + gap);
+    const sy = H - 108;
+    const cols = Math.floor(sw / bs), rows = Math.floor(sh / bs);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cx = c / cols, cy = r / rows;
+        if (cy > 0.55 && cx > 0.28 && cx < 0.72) continue;
+        if (cy < 0.18 && (cx < 0.1 || cx > 0.9)) continue;
+        shields.push({ x: sx + c*bs, y: sy + r*bs, w: bs, h: bs, hp: 3 });
+      }
+    }
+  }
+}
+
+function initPlayer() {
+  player = { x: W/2 - PLAYER_W/2, y: H - 46, w: PLAYER_W, h: PLAYER_H, speed: 4.5 };
+  playerInvincible = false;
+  playerInvincibleTimer = 0;
+}
+
+function initGame() {
+  score = 0; lives = 3; wave = 1;
+  bullets = []; enemyBullets = []; particles = [];
+  shootCooldown = 0;
+  deathStar = null; deathStarTimer = 0;
+  initPlayer(); initEnemies(); initShields();
+  updateHUD();
+}
+
+function startGame() {
+  initGame();
+  document.getElementById('overlay-start').classList.add('hidden');
+  gameState = 'playing';
+  requestAnimationFrame(loop);
+}
+
+function startWave() {
+  bullets = []; enemyBullets = []; particles = [];
+  initEnemies(); initShields(); initPlayer();
+  document.getElementById('overlay-wave').classList.add('hidden');
+  gameState = 'playing';
+  requestAnimationFrame(loop);
+}
+
+function restartGame() {
+  document.getElementById('overlay-dead').classList.add('hidden');
+  initGame();
+  gameState = 'playing';
+  requestAnimationFrame(loop);
+}
+
+function updateHUD() {
+  document.getElementById('score-val').textContent = score;
+  document.getElementById('hi-val').textContent = hiScore;
+  document.getElementById('wave-val').textContent = wave;
+  const c = document.getElementById('lives-display');
+  c.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 40 22');
+    svg.setAttribute('width','22'); svg.setAttribute('height','14');
+    svg.classList.add('life-xwing');
+    if (i >= lives) svg.classList.add('dead');
+    svg.innerHTML = `
+      <polygon points="20,0 17,6 20,6" fill="#ddccaa"/>
+      <rect x="16" y="6" width="8" height="12" fill="#ccbbaa"/>
+      <rect x="2" y="7" width="14" height="3" fill="#bbaa99"/>
+      <rect x="24" y="7" width="14" height="3" fill="#bbaa99"/>
+      <rect x="2" y="13" width="14" height="3" fill="#bbaa99"/>
+      <rect x="24" y="13" width="14" height="3" fill="#bbaa99"/>
+      <rect x="18" y="8" width="4" height="2" fill="#cc2200"/>
+    `;
+    c.appendChild(svg);
+  }
+}
+
+// ── INPUT ──
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') e.preventDefault();
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// ── PARTICLES ──
+function spawnParticles(x, y, color, count = 14) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI*2;
+    const s = 0.5 + Math.random() * 4;
+    particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 1, color, r: 1.5 + Math.random()*3 });
+  }
+}
+
+// ── MAIN LOOP ──
+let lastTime = 0;
+function loop(ts) {
+  if (gameState !== 'playing') return;
+  const dt = Math.min((ts - lastTime) / 16.67, 3);
+  lastTime = ts;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#04040c';
+  ctx.fillRect(0, 0, W, H);
+
+  // ── PLAYER ──
+  if (keys['ArrowLeft'])  player.x -= player.speed * dt;
+  if (keys['ArrowRight']) player.x += player.speed * dt;
+  player.x = Math.max(0, Math.min(W - player.w, player.x));
+
+  if (shootCooldown > 0) shootCooldown -= dt;
+  if (keys['Space'] && shootCooldown <= 0) {
+    bullets.push({ x: player.x + PLAYER_W/2 - BULLET_W/2, y: player.y });
+    shootCooldown = 16;
+    playPew();
+  }
+
+  if (playerInvincible) {
+    playerInvincibleTimer -= dt;
+    if (playerInvincibleTimer <= 0) playerInvincible = false;
+  }
+
+  // ── ENEMIES ──
+  const alive = enemies.filter(e => e.alive);
+  if (alive.length === 0) {
+    wave++;
+    updateHUD();
+    gameState = 'waveclear';
+    document.getElementById('wave-badge').textContent = `WAVE ${wave}`;
+    document.getElementById('overlay-wave').classList.remove('hidden');
+    return;
+  }
+
+  enemyMoveTimer += dt * 16.67;
+  if (enemyMoveTimer >= enemyMoveInterval) {
+    enemyMoveTimer = 0;
+    const rightmost = Math.max(...alive.map(e => e.x + TIE_W));
+    const leftmost  = Math.min(...alive.map(e => e.x));
+
+    if ((enemyDir > 0 && rightmost >= W - 8) || (enemyDir < 0 && leftmost <= 8)) {
+      for (const e of enemies) { if (e.alive) e.y += 20; }
+      enemyDir *= -1;
+      enemyMoveInterval = Math.max(enemyMoveInterval - 5, 55);
+    } else {
+      for (const e of enemies) {
+        if (e.alive) { e.x += enemyDir * (TIE_W * 0.35 + wave * 1.2); e.frame = 1 - e.frame; }
+      }
+    }
+
+    // Check invasion
+    if (Math.max(...alive.map(e => e.y + TIE_H)) >= player.y) return triggerDeath();
+
+    // Enemy shoots
+    enemyShootTimer++;
+    if (enemyShootTimer >= Math.max(6 - wave, 2)) {
+      enemyShootTimer = 0;
+      const cols = {};
+      for (const e of alive) {
+        if (!cols[e.col] || e.row > cols[e.col].row) cols[e.col] = e;
+      }
+      const shooters = Object.values(cols);
+      if (shooters.length) {
+        const s = shooters[Math.floor(Math.random() * shooters.length)];
+        enemyBullets.push({ x: s.x + TIE_W/2 - BULLET_W/2, y: s.y + TIE_H });
+        playEnemyPew();
+      }
+    }
+
+    // Spawn Death Star sometimes
+    deathStarTimer++;
+    if (!deathStar && deathStarTimer > 40 + Math.random() * 60) {
+      deathStarTimer = 0;
+      if (Math.random() < 0.35) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        deathStar = {
+          x: side < 0 ? -20 : W + 20,
+          y: 30 + Math.random() * 60,
+          r: 18,
+          vx: side * (1.2 + wave * 0.3),
+          timer: 160, maxTimer: 160,
+          points: 100 + wave * 50
+        };
+      }
+    }
+  }
+
+  // ── DEATH STAR ──
+  if (deathStar) {
+    deathStar.x += deathStar.vx * dt;
+    deathStar.timer -= dt;
+    if (deathStar.timer <= 0 || deathStar.x < -40 || deathStar.x > W + 40) {
+      deathStar = null;
+    }
+  }
+
+  // ── BULLETS ──
+  const bspd = 8, espd = 3 + wave * 0.25;
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    bullets[i].y -= bspd * dt;
+    if (bullets[i].y < -BULLET_H) { bullets.splice(i, 1); continue; }
+
+    // Hit Death Star?
+    if (deathStar && bullets[i]) {
+      const b = bullets[i];
+      const dx = b.x + BULLET_W/2 - deathStar.x;
+      const dy = b.y - deathStar.y;
+      if (Math.sqrt(dx*dx + dy*dy) < deathStar.r) {
+        score += deathStar.points;
+        if (score > hiScore) { hiScore = score; localStorage.setItem('fg_wars_hi', hiScore); }
+        spawnParticles(deathStar.x, deathStar.y, '#ff9900', 24);
+        playDeathStar();
+        deathStar = null;
+        bullets.splice(i, 1);
+        updateHUD();
+        continue;
+      }
+    }
+
+    // Hit enemy?
+    let hit = false;
+    for (const e of enemies) {
+      if (!e.alive || !bullets[i]) continue;
+      const b = bullets[i];
+      if (b.x < e.x + TIE_W && b.x + BULLET_W > e.x &&
+          b.y < e.y + TIE_H && b.y + BULLET_H > e.y) {
+        e.alive = false;
+        score += e.points;
+        if (score > hiScore) { hiScore = score; localStorage.setItem('fg_wars_hi', hiScore); }
+        spawnParticles(e.x + TIE_W/2, e.y + TIE_H/2, e.color);
+        playExplosion();
+        bullets.splice(i, 1);
+        enemyMoveInterval = Math.max(enemyMoveInterval - 2, 55);
+        updateHUD();
+        hit = true;
+        break;
+      }
+    }
+    if (hit) continue;
+
+    // Hit shield?
+    if (bullets[i]) {
+      for (let j = shields.length - 1; j >= 0; j--) {
+        const s = shields[j], b = bullets[i];
+        if (b && b.x < s.x+s.w && b.x+BULLET_W > s.x && b.y < s.y+s.h && b.y+BULLET_H > s.y) {
+          s.hp--; if (s.hp <= 0) shields.splice(j, 1);
+          bullets.splice(i, 1); break;
+        }
+      }
+    }
+  }
+
+  for (let i = enemyBullets.length - 1; i >= 0; i--) {
+    enemyBullets[i].y += espd * dt;
+    if (enemyBullets[i].y > H) { enemyBullets.splice(i, 1); continue; }
+
+    // Hit player?
+    const b = enemyBullets[i];
+    if (!playerInvincible && b &&
+        b.x < player.x + player.w && b.x + BULLET_W > player.x &&
+        b.y < player.y + player.h && b.y + BULLET_H > player.y) {
+      enemyBullets.splice(i, 1);
+      triggerHit();
+      continue;
+    }
+
+    // Hit shield?
+    if (enemyBullets[i]) {
+      for (let j = shields.length - 1; j >= 0; j--) {
+        const s = shields[j], b = enemyBullets[i];
+        if (b && b.x < s.x+s.w && b.x+BULLET_W > s.x && b.y < s.y+s.h && b.y+BULLET_H > s.y) {
+          s.hp--; if (s.hp <= 0) shields.splice(j, 1);
+          enemyBullets.splice(i, 1); break;
+        }
+      }
+    }
+  }
+
+  // ── DRAW ──
+
+  // Ground line (green)
+  ctx.shadowColor = '#39ff14';
+  ctx.shadowBlur = 6;
+  ctx.fillStyle = '#39ff14';
+  ctx.fillRect(0, H - 20, W, 2);
+  ctx.shadowBlur = 0;
+
+  // Shields
+  for (const s of shields) {
+    ctx.globalAlpha = 0.3 + (s.hp/3) * 0.7;
+    ctx.fillStyle = '#39ff14';
+    ctx.shadowColor = '#39ff14';
+    ctx.shadowBlur = s.hp > 1 ? 4 : 0;
+    ctx.fillRect(s.x, s.y, s.w, s.h);
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+
+  // Enemies
+  for (const e of enemies) { if (e.alive) drawTIE(e.x, e.y, e.color, e.frame); }
+
+  // Death Star
+  if (deathStar) drawDeathStar(deathStar);
+
+  // Player
+  drawXWing(player.x, player.y, playerInvincible);
+
+  // Player bullets (green lasers)
+  for (const b of bullets) {
+    ctx.shadowColor = '#39ff14';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#39ff14';
+    ctx.fillRect(b.x, b.y, BULLET_W, BULLET_H);
+    ctx.fillStyle = '#aaffaa';
+    ctx.fillRect(b.x + 1, b.y + 2, 1, BULLET_H - 4);
+    ctx.shadowBlur = 0;
+  }
+
+  // Enemy bullets (red lasers)
+  for (const b of enemyBullets) {
+    ctx.shadowColor = '#ff2200';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#ff2200';
+    ctx.fillRect(b.x, b.y, BULLET_W, BULLET_H);
+    ctx.fillStyle = '#ff8888';
+    ctx.fillRect(b.x + 1, b.y + 2, 1, BULLET_H - 4);
+    ctx.shadowBlur = 0;
+  }
+
+  // Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.03 * dt;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color; ctx.shadowBlur = 4;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+
+  requestAnimationFrame(loop);
+}
+
+function triggerHit() {
+  lives--;
+  updateHUD();
+  spawnParticles(player.x + PLAYER_W/2, player.y + PLAYER_H/2, '#ccbbaa', 20);
+  playExplosion();
+  if (lives <= 0) {
+    triggerDeath();
+  } else {
+    playerInvincible = true;
+    playerInvincibleTimer = 120;
+  }
+}
+
+function triggerDeath() {
+  gameState = 'dead';
+  document.getElementById('dead-score').textContent = score;
+  document.getElementById('dead-hi').textContent =
+    score > 0 && score >= hiScore ? '⭐ NIEUW RECORD!' : `Record: ${hiScore}`;
+  document.getElementById('overlay-dead').classList.remove('hidden');
+}
+
+// Stars always running
+(function starsLoop() { drawStars(); requestAnimationFrame(starsLoop); })();
+
+// Idle draw
+ctx.fillStyle = '#04040c';
+ctx.fillRect(0, 0, W, H);
+</script>
+</body>
+</html>

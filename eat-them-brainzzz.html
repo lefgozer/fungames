@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EAT THEM BRAINZZZ — fungames</title>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a08; --green: #4caf2a; --green-dark: #2a6a14;
+    --blood: #8b0000; --blood2: #cc1111; --brain: #ff8fa0;
+    --bone: #d4c9a0; --muted: #4a5a3a; --text: #c8d4a0; --border: #1e2a14;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:var(--bg); font-family:'DM Mono',monospace; color:var(--text);
+    min-height:100vh; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; overflow:hidden; user-select:none;
+  }
+  body::after {
+    content:''; position:fixed; inset:0;
+    background:radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.75) 100%);
+    pointer-events:none; z-index:50;
+  }
+  a.back { position:fixed; top:20px; left:24px; font-size:11px; color:var(--muted); text-decoration:none; letter-spacing:1px; z-index:60; }
+  a.back:hover { color:var(--text); }
+  .hud {
+    position:fixed; top:0; left:0; right:0; height:56px;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 24px; border-bottom:1px solid var(--border);
+    background:rgba(10,10,8,0.95); z-index:60;
+  }
+  .hud-title { font-family:'Creepster',cursive; font-size:22px; color:var(--blood2); text-shadow:0 0 12px var(--blood), 2px 2px 0 #000; letter-spacing:2px; }
+  .hud-center { display:flex; gap:36px; }
+  .hud-stat .lbl { font-size:8px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; display:block; }
+  .hud-stat .val { font-size:18px; font-weight:500; color:var(--green); text-shadow:0 0 8px var(--green); line-height:1; }
+  .hud-stat .val.bone { color:var(--bone); text-shadow:none; }
+  .hud-right { font-size:10px; color:var(--muted); display:flex; gap:14px; }
+  .key { background:#1a1a14; border:1px solid #2a2a1e; padding:2px 7px; border-radius:3px; color:var(--text); font-size:10px; }
+  .canvas-wrap { position:relative; margin-top:56px; border:2px solid var(--green-dark); box-shadow:0 0 30px rgba(76,175,42,0.15); }
+  canvas { display:block; }
+  .overlay { position:absolute; inset:0; background:rgba(10,10,8,0.93); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:5; }
+  .overlay.hidden { display:none; }
+  .ov-skull { font-size:52px; margin-bottom:8px; filter:drop-shadow(0 0 10px var(--blood)); animation:wobble 2s ease-in-out infinite; }
+  @keyframes wobble { 0%,100% { transform:rotate(-3deg); } 50% { transform:rotate(3deg); } }
+  .ov-title { font-family:'Creepster',cursive; font-size:clamp(32px,8vw,60px); color:var(--blood2); text-shadow:0 0 20px var(--blood),3px 3px 0 #000; letter-spacing:3px; line-height:1; text-align:center; margin-bottom:4px; }
+  .ov-sub { font-size:10px; color:var(--muted); letter-spacing:3px; text-transform:uppercase; margin-bottom:20px; }
+  .ov-flavor { font-size:11px; color:#5a6a4a; line-height:1.8; text-align:center; max-width:260px; margin-bottom:24px; font-style:italic; }
+  .speed-btns { display:flex; border:1px solid var(--border); margin-bottom:16px; }
+  .speed-btn { padding:10px 18px; background:transparent; border:none; border-right:1px solid var(--border); font-family:'DM Mono',monospace; font-size:11px; cursor:pointer; color:var(--muted); transition:background .15s,color .15s; }
+  .speed-btn:last-child { border-right:none; }
+  .speed-btn.active,.speed-btn:hover { background:var(--green-dark); color:var(--text); }
+  .ov-btn { padding:12px 36px; background:var(--blood); color:#ffcccc; border:1px solid var(--blood2); font-family:'Creepster',cursive; font-size:22px; letter-spacing:3px; cursor:pointer; box-shadow:0 0 16px rgba(139,0,0,0.5); }
+  .ov-btn:hover { background:var(--blood2); }
+  .ov-score { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .ov-score strong { color:var(--text); font-size:22px; font-family:'Creepster',cursive; letter-spacing:2px; }
+  .ov-hi { font-size:11px; color:var(--brain); margin-bottom:20px; letter-spacing:1px; min-height:18px; }
+</style>
+</head>
+<body>
+<a href="../../index.html" class="back">← lobby</a>
+<div class="hud">
+  <div class="hud-title">🧠 BRAINZZZ</div>
+  <div class="hud-center">
+    <div class="hud-stat"><span class="lbl">Breinen</span><span class="val" id="score-val">0</span></div>
+    <div class="hud-stat"><span class="lbl">Record</span><span class="val bone" id="hi-val">0</span></div>
+    <div class="hud-stat"><span class="lbl">Level</span><span class="val" id="level-val">1</span></div>
+    <div class="hud-stat"><span class="lbl">Lengte</span><span class="val bone" id="len-val">3</span></div>
+  </div>
+  <div class="hud-right">
+    <span><span class="key">↑↓←→</span> sluipen</span>
+    <span><span class="key">P</span> pauze</span>
+  </div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="game"></canvas>
+  <div class="overlay" id="ov-start">
+    <div class="ov-skull">🧟</div>
+    <div class="ov-title">EAT THEM<br>BRAINZZZ</div>
+    <div class="ov-sub">// fungames · zombie edition</div>
+    <div class="ov-flavor">"Honger... altijd honger...<br>Breinen smaken het lekkerst<br>als ze nog vers zijn."</div>
+    <div class="speed-btns">
+      <button class="speed-btn" onclick="setSpeed(1,this)">🐢 Traag</button>
+      <button class="speed-btn active" onclick="setSpeed(2,this)">🧟 Normaal</button>
+      <button class="speed-btn" onclick="setSpeed(3,this)">⚡ Snel</button>
+      <button class="speed-btn" onclick="setSpeed(4,this)">💀 Dood</button>
+    </div>
+    <button class="ov-btn" onclick="startGame()">ETEN!</button>
+  </div>
+  <div class="overlay hidden" id="ov-dead">
+    <div class="ov-skull" style="animation:none;font-size:44px">💀</div>
+    <div class="ov-title" style="font-size:48px">JE BENT<br>DOOD</div>
+    <div class="ov-sub" id="dead-reason">// je at jezelf op</div>
+    <div class="ov-score">Breinen gegeten: <strong id="dead-score">0</strong></div>
+    <div class="ov-hi" id="dead-hi"></div>
+    <button class="ov-btn" onclick="restartGame()">HERREZEN!</button>
+  </div>
+  <div class="overlay hidden" id="ov-pause">
+    <div class="ov-skull">😴</div>
+    <div class="ov-title" style="font-size:44px">PAUZE</div>
+    <div class="ov-sub">// zombies slapen ook soms</div>
+    <br><div style="font-size:11px;color:var(--muted)">druk P om verder te sluipen</div>
+  </div>
+</div>
+
+<script>
+// ── AUDIO ──
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function getAC() { if (!audioCtx) audioCtx = new AudioCtx(); return audioCtx; }
+function playMunch() {
+  try { const ac=getAC(); for(let i=0;i<3;i++) setTimeout(()=>{ const o=ac.createOscillator(),g=ac.createGain(); o.connect(g);g.connect(ac.destination); o.type='sawtooth'; o.frequency.setValueAtTime(80+Math.random()*40,ac.currentTime); o.frequency.exponentialRampToValueAtTime(40,ac.currentTime+0.06); g.gain.setValueAtTime(0.12,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.06); o.start();o.stop(ac.currentTime+0.06); },i*40); } catch(e){}
+}
+function playGroan() {
+  try { const ac=getAC(),o=ac.createOscillator(),g=ac.createGain(); o.connect(g);g.connect(ac.destination); o.type='sine'; o.frequency.setValueAtTime(120,ac.currentTime); o.frequency.exponentialRampToValueAtTime(60,ac.currentTime+0.5); g.gain.setValueAtTime(0.08,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.5); o.start();o.stop(ac.currentTime+0.5); } catch(e){}
+}
+function playBonusMunch() {
+  try { const ac=getAC(); for(let i=0;i<5;i++) setTimeout(()=>{ const o=ac.createOscillator(),g=ac.createGain(); o.connect(g);g.connect(ac.destination); o.type='square'; o.frequency.setValueAtTime(200-i*20,ac.currentTime); g.gain.setValueAtTime(0.1,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.08); o.start();o.stop(ac.currentTime+0.08); },i*50); } catch(e){}
+}
+
+// ── CANVAS ──
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const COLS=22, ROWS=22;
+const CELL = Math.min(Math.floor((window.innerHeight-120)/ROWS), 28);
+const W=COLS*CELL, H=ROWS*CELL;
+canvas.width=W; canvas.height=H;
+
+const SPEEDS = {1:220,2:145,3:88,4:55};
+let speedLevel=2;
+function setSpeed(s,btn) {
+  speedLevel=s;
+  document.querySelectorAll('.speed-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── STATE ──
+let snake, dir, nextDir, brain, bonusBrain, score, hiScore, level, gameState, tickInterval;
+let bloodSplatters=[], particles=[];
+let animTick=0; // increments every rAF frame for smooth limb animation
+
+hiScore = parseInt(localStorage.getItem('fg_brainzzz_hi')||'0');
+document.getElementById('hi-val').textContent = hiScore;
+
+const DIRS = { ArrowUp:{x:0,y:-1}, ArrowDown:{x:0,y:1}, ArrowLeft:{x:-1,y:0}, ArrowRight:{x:1,y:0} };
+
+function initGame() {
+  const cx=Math.floor(COLS/2), cy=Math.floor(ROWS/2);
+  snake=[{x:cx,y:cy},{x:cx-1,y:cy},{x:cx-2,y:cy}];
+  dir={x:1,y:0}; nextDir={x:1,y:0};
+  score=0; level=1; animTick=0;
+  bonusBrain=null; bloodSplatters=[]; particles=[];
+  placeBrain(); updateHUD();
+}
+
+function placeBrain() {
+  const occ=new Set(snake.map(s=>`${s.x},${s.y}`));
+  if(bonusBrain) occ.add(`${bonusBrain.x},${bonusBrain.y}`);
+  let p; do { p={x:Math.floor(Math.random()*COLS),y:Math.floor(Math.random()*ROWS)}; } while(occ.has(`${p.x},${p.y}`));
+  brain=p;
+}
+function placeBonusBrain() {
+  const occ=new Set(snake.map(s=>`${s.x},${s.y}`)); occ.add(`${brain.x},${brain.y}`);
+  let p; do { p={x:Math.floor(Math.random()*COLS),y:Math.floor(Math.random()*ROWS)}; } while(occ.has(`${p.x},${p.y}`));
+  bonusBrain={...p,timer:70,maxTimer:70};
+}
+function updateHUD() {
+  document.getElementById('score-val').textContent=score;
+  document.getElementById('hi-val').textContent=hiScore;
+  document.getElementById('level-val').textContent=level;
+  document.getElementById('len-val').textContent=snake?snake.length:3;
+}
+
+// ── TICK (grid logic) ──
+function tick() {
+  if(gameState!=='playing') return;
+  dir={...nextDir};
+  const head={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+  if(head.x<0||head.x>=COLS||head.y<0||head.y>=ROWS) return die('// liep tegen een muur... au');
+  for(let i=0;i<snake.length-1;i++)
+    if(snake[i].x===head.x&&snake[i].y===head.y) return die('// at zichzelf op... lekker');
+  snake.unshift(head);
+  if(head.x===brain.x&&head.y===brain.y) {
+    score+=level*10;
+    if(score>hiScore){hiScore=score;localStorage.setItem('fg_brainzzz_hi',hiScore);}
+    bloodSplatters.push({x:brain.x,y:brain.y,alpha:0.5+Math.random()*0.3,size:0.5+Math.random()*0.3});
+    spawnParticles(brain.x*CELL+CELL/2,brain.y*CELL+CELL/2,'#ff8fa0',10);
+    playMunch();
+    const nl=Math.floor(snake.length/5)+1;
+    if(nl>level){level=nl;clearInterval(tickInterval);tickInterval=setInterval(tick,Math.max(SPEEDS[speedLevel]-(level-1)*7,28));}
+    if(!bonusBrain&&Math.random()<0.25) placeBonusBrain();
+    placeBrain(); updateHUD();
+  } else if(bonusBrain&&head.x===bonusBrain.x&&head.y===bonusBrain.y) {
+    score+=level*30;
+    if(score>hiScore){hiScore=score;localStorage.setItem('fg_brainzzz_hi',hiScore);}
+    bloodSplatters.push({x:bonusBrain.x,y:bonusBrain.y,alpha:0.8,size:0.9});
+    spawnParticles(bonusBrain.x*CELL+CELL/2,bonusBrain.y*CELL+CELL/2,'#ff4466',18);
+    playBonusMunch(); bonusBrain=null; updateHUD();
+  } else { snake.pop(); }
+  if(bonusBrain){bonusBrain.timer--;if(bonusBrain.timer<=0)bonusBrain=null;}
+}
+
+function die(reason) {
+  gameState='dead'; clearInterval(tickInterval); playGroan();
+  for(let i=0;i<4;i++) bloodSplatters.push({x:snake[0].x+Math.floor(Math.random()*3-1),y:snake[0].y+Math.floor(Math.random()*3-1),alpha:0.7,size:0.7+Math.random()*0.4});
+  document.getElementById('dead-score').textContent=score;
+  document.getElementById('dead-reason').textContent=reason;
+  document.getElementById('dead-hi').textContent=score>0&&score>=hiScore?'🧠 NIEUW BREIN-RECORD!':`Record: ${hiScore} breinen`;
+  document.getElementById('ov-dead').classList.remove('hidden');
+}
+
+function spawnParticles(x,y,color,count) {
+  for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=0.5+Math.random()*3;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,color,r:2+Math.random()*3});}
+}
+
+// ── DRAW ZOMBIE SEGMENT ──
+// Each snake cell draws a full zombie torso facing direction of travel
+// Head = first cell, has head + arms dragging forward
+// Body cells = torso with dead legs splayed out
+function drawSegment(seg, segIdx, totalLen, segDir, t) {
+  const px = seg.x*CELL + CELL/2;
+  const py = seg.y*CELL + CELL/2;
+  const isHead = segIdx===0;
+  const angle = Math.atan2(segDir.y, segDir.x);
+  const fade = 1 - (segIdx/totalLen)*0.55;
+  const rg = Math.floor(140 - segIdx*(85/Math.max(totalLen,1)));
+  const bodyCol = `rgb(${20+segIdx},${rg},12)`;
+  const darkCol  = `rgb(${12+segIdx},${Math.floor(rg*0.55)},8)`;
+  const C = CELL;
+
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(angle);
+  ctx.globalAlpha = fade;
+
+  if (isHead) {
+    // Crawl cycle: sin wave on animTick
+    const phase = t * 0.12;
+    const bob = Math.abs(Math.sin(phase)) * 2;
+
+    // LEFT ARM — reaches forward, alternates with right
+    ctx.save();
+    ctx.translate(-C*0.18, -C*0.2 + Math.sin(phase)*2);
+    ctx.rotate(-0.45 + Math.sin(phase)*0.5);
+    ctx.fillStyle = bodyCol;
+    ctx.fillRect(-3, 0, 6, C*0.35);            // upper arm
+    ctx.save();
+    ctx.translate(0, C*0.35);
+    ctx.rotate(-0.55 + Math.sin(phase)*0.25);
+    ctx.fillStyle = darkCol;
+    ctx.fillRect(-2.5, 0, 5, C*0.32);          // forearm
+    // Clawing hand
+    ctx.fillStyle = '#1e4a0e';
+    ctx.fillRect(-4, C*0.28, 3, 6);
+    ctx.fillRect( 0, C*0.28, 3, 6);
+    ctx.fillRect(-1.5, C*0.26, 2.5, 4);
+    ctx.restore();
+    ctx.restore();
+
+    // RIGHT ARM — opposite phase
+    ctx.save();
+    ctx.translate(C*0.18, -C*0.2 - Math.sin(phase)*2);
+    ctx.rotate(-0.45 - Math.sin(phase)*0.5);
+    ctx.fillStyle = bodyCol;
+    ctx.fillRect(-3, 0, 6, C*0.35);
+    ctx.save();
+    ctx.translate(0, C*0.35);
+    ctx.rotate(-0.55 - Math.sin(phase)*0.25);
+    ctx.fillStyle = darkCol;
+    ctx.fillRect(-2.5, 0, 5, C*0.32);
+    ctx.fillStyle = '#1e4a0e';
+    ctx.fillRect(-4, C*0.28, 3, 6);
+    ctx.fillRect( 0, C*0.28, 3, 6);
+    ctx.fillRect(-1.5, C*0.26, 2.5, 4);
+    ctx.restore();
+    ctx.restore();
+
+    // TORSO
+    ctx.fillStyle = bodyCol;
+    ctx.fillRect(-C*0.28, -C*0.16 - bob, C*0.56, C*0.32);
+    // Torn shirt
+    ctx.fillStyle = darkCol;
+    ctx.fillRect(-C*0.08, -C*0.14 - bob + C*0.07, C*0.18, C*0.05);
+    ctx.fillRect( C*0.06, -C*0.14 - bob + C*0.15, C*0.12, C*0.04);
+    // Ribs peeking
+    ctx.fillStyle = 'rgba(212,201,160,0.5)';
+    for(let r=0;r<3;r++) ctx.fillRect(-C*0.16+r*C*0.09,-C*0.12-bob,2.5,C*0.1);
+
+    // HEAD
+    ctx.save();
+    ctx.translate(0, -C*0.44 - bob);
+    // Skull
+    ctx.fillStyle = '#356618';
+    ctx.beginPath(); ctx.ellipse(0,-3,C*0.19,C*0.21,0,0,Math.PI*2); ctx.fill();
+    // Jaw
+    ctx.fillStyle = '#254a10';
+    ctx.fillRect(-C*0.13,0,C*0.26,C*0.13);
+    // Eyes — hungry red glow
+    ctx.shadowColor='#ff0000'; ctx.shadowBlur=5;
+    ctx.fillStyle='#cc0000';
+    ctx.fillRect(-C*0.11,-C*0.07,C*0.065,C*0.065);
+    ctx.fillRect( C*0.045,-C*0.07,C*0.065,C*0.065);
+    ctx.fillStyle='#ff5555';
+    ctx.fillRect(-C*0.085,-C*0.055,3,3);
+    ctx.fillRect( C*0.07,-C*0.055,3,3);
+    ctx.shadowBlur=0;
+    // Mouth open / hungry
+    ctx.fillStyle='#0a0500';
+    ctx.fillRect(-C*0.09,C*0.02,C*0.18,C*0.07);
+    ctx.fillStyle='#c4b070';
+    for(let tooth=0;tooth<4;tooth++) ctx.fillRect(-C*0.08+tooth*C*0.055,C*0.02,C*0.035,C*0.045);
+    // Blood drip
+    ctx.fillStyle='#770000';
+    ctx.fillRect(-C*0.03,C*0.09,3,3+Math.abs(Math.sin(phase*0.7))*4);
+    ctx.restore();
+
+  } else {
+    // BODY SEGMENT — dead legs drag behind
+    const legPhase = t*0.07 + segIdx*0.4; // barely moves
+    const splaySin = Math.sin(legPhase)*0.1;
+
+    // LEFT LEG — splayed, limp
+    ctx.save();
+    ctx.translate(-C*0.17, C*0.08);
+    ctx.rotate(Math.PI*0.28 + splaySin);
+    ctx.fillStyle = bodyCol;
+    ctx.fillRect(-2.5,0,5,C*0.28);
+    ctx.save();
+    ctx.translate(0,C*0.28); ctx.rotate(0.45);
+    ctx.fillStyle = darkCol;
+    ctx.fillRect(-2,0,4,C*0.22);
+    ctx.save();
+    ctx.translate(0,C*0.22); ctx.rotate(0.5);
+    ctx.fillStyle='#162e08';
+    ctx.fillRect(-3,0,6,C*0.09);
+    ctx.restore(); ctx.restore(); ctx.restore();
+
+    // RIGHT LEG
+    ctx.save();
+    ctx.translate(C*0.17, C*0.08);
+    ctx.rotate(-Math.PI*0.28 - splaySin);
+    ctx.fillStyle = bodyCol;
+    ctx.fillRect(-2.5,0,5,C*0.28);
+    ctx.save();
+    ctx.translate(0,C*0.28); ctx.rotate(-0.45);
+    ctx.fillStyle = darkCol;
+    ctx.fillRect(-2,0,4,C*0.22);
+    ctx.save();
+    ctx.translate(0,C*0.22); ctx.rotate(-0.5);
+    ctx.fillStyle='#162e08';
+    ctx.fillRect(-3,0,6,C*0.09);
+    ctx.restore(); ctx.restore(); ctx.restore();
+
+    // Torso flat
+    ctx.fillStyle = bodyCol;
+    ctx.fillRect(-C*0.25,-C*0.13,C*0.5,C*0.26);
+
+    // Progressive rot
+    if(segIdx>2) {
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(-C*0.08,-C*0.07,C*0.16,C*0.05);
+    }
+    if(segIdx>5) {
+      // Bones showing through
+      ctx.fillStyle='rgba(200,185,140,0.55)';
+      ctx.fillRect(-C*0.14,-C*0.09,2.5,C*0.18);
+      ctx.fillRect(-C*0.05,-C*0.11,2.5,C*0.2);
+      ctx.fillRect( C*0.04,-C*0.09,2.5,C*0.18);
+    }
+  }
+
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+// ── DRAW BRAIN ──
+function drawBrainPixel(cx,cy,size,golden) {
+  const s=Math.floor(CELL*size*0.72), ox=cx-s/2, oy=cy-s/2;
+  const c1=golden?'#ffcc44':'#ff8fa0', c2=golden?'#ffaa00':'#ff6070', c3=golden?'#ffe080':'#ffc0cb';
+  ctx.fillStyle=c1;
+  ctx.fillRect(ox+s*.2,oy+s*.1,s*.6,s*.5); ctx.fillRect(ox+s*.1,oy+s*.2,s*.8,s*.4); ctx.fillRect(ox+s*.2,oy+s*.5,s*.6,s*.3);
+  ctx.fillStyle=c2;
+  ctx.fillRect(ox,oy+s*.25,s*.25,s*.35); ctx.fillRect(ox+s*.75,oy+s*.25,s*.25,s*.35);
+  ctx.fillRect(ox+s*.35,oy+s*.2,s*.05,s*.4); ctx.fillRect(ox+s*.55,oy+s*.15,s*.05,s*.4);
+  ctx.fillStyle=c3;
+  ctx.fillRect(ox+s*.25,oy+s*.12,s*.2,s*.1); ctx.fillRect(ox+s*.5,oy+s*.12,s*.15,s*.08);
+}
+
+// ── DRAW ──
+function draw() {
+  if(!snake) return;
+  animTick++;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0a0a08'; ctx.fillRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle='#0f0f0d'; ctx.lineWidth=0.5;
+  for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,H);ctx.stroke();}
+  for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*CELL);ctx.lineTo(W,y*CELL);ctx.stroke();}
+
+  // Blood splatters
+  for(const sp of bloodSplatters){
+    const bx=sp.x*CELL+CELL/2,by=sp.y*CELL+CELL/2;
+    ctx.globalAlpha=sp.alpha*0.65; ctx.fillStyle='#6b0000';
+    ctx.beginPath();ctx.arc(bx,by,CELL*sp.size*0.55,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#8b0000';
+    ctx.beginPath();ctx.arc(bx+4,by+5,CELL*sp.size*0.25,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;
+  }
+
+  // Draw tail to head
+  for(let i=snake.length-1;i>=0;i--){
+    let segDir;
+    if(i===0) { segDir=dir; }
+    else {
+      const dx=snake[i-1].x-snake[i].x, dy=snake[i-1].y-snake[i].y;
+      const len=Math.sqrt(dx*dx+dy*dy)||1;
+      segDir={x:dx/len,y:dy/len};
+    }
+    drawSegment(snake[i], i, snake.length, segDir, animTick);
+  }
+
+  // Brain
+  if(brain){const pulse=1+Math.sin(Date.now()/300)*0.12; drawBrainPixel(brain.x*CELL+CELL/2,brain.y*CELL+CELL/2,pulse,false);}
+
+  // Bonus brain
+  if(bonusBrain){
+    const urgent=bonusBrain.timer<20;
+    if(!urgent||Math.sin(Date.now()/80)>0){
+      const pulse=1+Math.sin(Date.now()/180)*0.15;
+      drawBrainPixel(bonusBrain.x*CELL+CELL/2,bonusBrain.y*CELL+CELL/2,pulse*1.2,true);
+      ctx.shadowColor='#ffcc44';ctx.shadowBlur=12;
+      ctx.strokeStyle='rgba(255,204,68,0.3)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(bonusBrain.x*CELL+CELL/2,bonusBrain.y*CELL+CELL/2,CELL*0.42,0,Math.PI*2);ctx.stroke();
+      ctx.shadowBlur=0;
+      const pct=bonusBrain.timer/bonusBrain.maxTimer;
+      ctx.fillStyle='#222';ctx.fillRect(bonusBrain.x*CELL,bonusBrain.y*CELL+CELL-4,CELL,3);
+      ctx.fillStyle=pct>.4?'#ffcc44':'#ff4400';
+      ctx.fillRect(bonusBrain.x*CELL,bonusBrain.y*CELL+CELL-4,CELL*pct,3);
+    }
+  }
+
+  // Particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i]; p.x+=p.vx;p.y+=p.vy;p.life-=0.04;
+    if(p.life<=0){particles.splice(i,1);continue;}
+    ctx.globalAlpha=p.life;ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+// ── INPUT ──
+document.addEventListener('keydown', e=>{
+  if(DIRS[e.code]){
+    e.preventDefault();
+    const nd=DIRS[e.code];
+    if(nd.x===-dir.x&&nd.y===-dir.y) return;
+    nextDir=nd;
+  }
+  if(e.code==='KeyP'||e.code==='Space'){
+    e.preventDefault();
+    if(gameState==='playing'){gameState='paused';document.getElementById('ov-pause').classList.remove('hidden');}
+    else if(gameState==='paused'){gameState='playing';document.getElementById('ov-pause').classList.add('hidden');}
+  }
+});
+
+// ── START / RESTART ──
+function startGame() {
+  initGame();
+  document.getElementById('ov-start').classList.add('hidden');
+  gameState='playing';
+  tickInterval=setInterval(tick,SPEEDS[speedLevel]);
+  requestAnimationFrame(function loop(){
+    draw();
+    requestAnimationFrame(loop);
+  });
+}
+
+function restartGame() {
+  clearInterval(tickInterval);
+  initGame();
+  document.getElementById('ov-dead').classList.add('hidden');
+  gameState='playing';
+  tickInterval=setInterval(tick,SPEEDS[speedLevel]);
+}
+
+// Idle draw
+(function(){
+  ctx.fillStyle='#0a0a08';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#0f0f0d';ctx.lineWidth=0.5;
+  for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,H);ctx.stroke();}
+  for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*CELL);ctx.lineTo(W,y*CELL);ctx.stroke();}
+})();
+</script>
+</body>
+</html>
