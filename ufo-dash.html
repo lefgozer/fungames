@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UFO DASH — fungames</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#04040c;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;font-family:'Press Start 2P',monospace;}
+  a.back{position:fixed;top:16px;left:20px;font-family:'DM Mono',monospace;font-size:11px;color:#334;text-decoration:none;letter-spacing:1px;z-index:60;}
+  a.back:hover{color:#aab;}
+  .hud{position:fixed;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:rgba(4,4,12,0.95);border-bottom:2px solid rgba(0,255,255,0.2);z-index:10;}
+  .hud-title{font-size:11px;color:#0ff;text-shadow:0 0 8px #0ff;letter-spacing:2px;}
+  .hud-stats{display:flex;gap:20px;}
+  .hud-stat{font-size:9px;color:#88ffcc;}
+  .hud-stat span{color:#fff;}
+  .wrap{position:relative;margin-top:52px;}
+  canvas{display:block;}
+  .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(4,4,12,0.93);z-index:20;}
+  .ov.hidden{display:none;}
+  .ov-title{font-size:clamp(14px,4vw,26px);color:#0ff;text-shadow:0 0 20px #0ff,3px 3px 0 #006;margin-bottom:6px;text-align:center;letter-spacing:3px;}
+  .ov-sub{font-family:'DM Mono',monospace;font-size:10px;color:#446;letter-spacing:2px;margin-bottom:20px;}
+  .ov-score{font-size:10px;color:#88ffcc;margin-bottom:4px;}
+  .ov-score strong{display:block;font-size:22px;color:#fff;margin-top:4px;}
+  .ov-hi{font-size:10px;color:#ffd700;margin-bottom:20px;min-height:16px;}
+  .ov-btn{padding:12px 36px;background:transparent;border:2px solid #0ff;color:#0ff;font-family:'Press Start 2P',monospace;font-size:11px;cursor:pointer;letter-spacing:2px;text-shadow:0 0 8px #0ff;transition:all .15s;animation:btnp 1.5s ease-in-out infinite;}
+  @keyframes btnp{0%,100%{box-shadow:0 0 16px rgba(0,255,255,0.3)}50%{box-shadow:0 0 32px rgba(0,255,255,0.7)}}
+  .ov-btn:hover{background:rgba(0,255,255,0.1);}
+  .hint{font-family:'DM Mono',monospace;font-size:10px;color:#334;margin-top:16px;line-height:2.2;text-align:center;}
+  .hk{color:#88ffcc;}
+</style>
+</head>
+<body>
+<a href="index.html" class="back">← lobby</a>
+<div class="hud">
+  <div class="hud-title">🛸 UFO DASH</div>
+  <div class="hud-stats">
+    <div class="hud-stat">SCORE <span id="h-score">0</span></div>
+    <div class="hud-stat">BEST <span id="h-hi">0</span></div>
+    <div class="hud-stat">DIST <span id="h-dist">0m</span></div>
+    <div class="hud-stat">SPD <span id="h-spd">1.0x</span></div>
+  </div>
+</div>
+<div class="wrap">
+  <canvas id="game"></canvas>
+  <div class="ov" id="ov-start">
+    <div style="font-size:52px;margin-bottom:10px">🛸</div>
+    <div class="ov-title">UFO DASH</div>
+    <div class="ov-sub">// pixel space runner</div>
+    <div class="hint">
+      <span class="hk">← / →</span> wissel baan &nbsp;|&nbsp; <span class="hk">↑</span> spring<br>
+      <span class="hk">↓</span> duk &nbsp;|&nbsp; swipe op mobiel<br>
+      <span style="color:#ffd700">★</span> munten &nbsp;·&nbsp;
+      <span style="color:#ff44ff">🔮</span> schild &nbsp;·&nbsp;
+      <span style="color:#44ff88">⚡</span> boost &nbsp;·&nbsp;
+      <span style="color:#ff8800">🧲</span> magneet
+    </div>
+    <button class="ov-btn" style="margin-top:20px" onclick="startGame()">▶ START</button>
+  </div>
+  <div class="ov hidden" id="ov-dead">
+    <div style="font-size:40px;margin-bottom:10px">💥</div>
+    <div class="ov-title" style="color:#f44;text-shadow:0 0 20px #f44">GAME OVER</div>
+    <div class="ov-sub">// signal lost</div>
+    <div class="ov-score">SCORE<strong id="d-score">0</strong></div>
+    <div class="ov-hi" id="d-hi"></div>
+    <button class="ov-btn" onclick="startGame()">↺ RETRY</button>
+  </div>
+</div>
+<script>
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = Math.min(480, window.innerWidth);
+const H = Math.min(window.innerHeight - 52, 560);
+canvas.width = W; canvas.height = H;
+const PX = Math.max(2, Math.floor(W / 96));
+
+// Layout constants
+const LANES = 3;
+const LW = Math.floor(W / LANES);
+const LX = [Math.floor(LW*0.5), Math.floor(LW*1.5), Math.floor(LW*2.5)];
+const FLOOR_Y = Math.floor(H * 0.74); // where UFO stands
+const CEIL_Y  = PX * 6;               // top of play area
+const UFO_W   = PX * 16;
+const UFO_H   = PX * 8;
+
+// Game state
+let state = 'idle';
+let score, hiScore, dist, speed, frame;
+let ufoLane, ufoX, targetLane;
+let jumpY, jumpVY, jumping;     // jumpY = pixels above floor (positive = higher up)
+let ducking, duckTimer;
+let obs, coins, drops, parts;
+let shield, boost, magnet;
+let inv, nextObs, nextCoin, nextDrop;
+
+hiScore = parseInt(localStorage.getItem('fg_ufo_hi') || '0');
+document.getElementById('h-hi').textContent = hiScore;
+
+// Stars
+const STARS = Array.from({length:70}, () => ({
+  x: Math.random()*W, y: Math.random()*H,
+  sz: Math.random()<0.6?1:2, spd: 0.3+Math.random()*0.8
+}));
+
+// ── AUDIO ──
+let ac;
+function AC(){ if(!ac) ac=new(window.AudioContext||window.webkitAudioContext)(); return ac; }
+function beep(f,d,t,v){ try{ const a=AC(),o=a.createOscillator(),g=a.createGain(); o.connect(g);g.connect(a.destination); o.type=t||'square';o.frequency.value=f; g.gain.setValueAtTime(v||0.08,a.currentTime); g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+d); o.start();o.stop(a.currentTime+d); }catch(e){} }
+function sndJump(){ try{ const a=AC(),o=a.createOscillator(),g=a.createGain(); o.connect(g);g.connect(a.destination); o.type='square'; o.frequency.setValueAtTime(200,a.currentTime); o.frequency.exponentialRampToValueAtTime(800,a.currentTime+0.12); g.gain.setValueAtTime(0.07,a.currentTime); g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+0.14); o.start();o.stop(a.currentTime+0.14); }catch(e){} }
+function sndCoin(){ beep(880,0.05,'sine',0.09); setTimeout(()=>beep(1320,0.05,'sine',0.07),55); }
+function sndLane(){ beep(320,0.04,'triangle',0.05); }
+function sndPU(){ [440,550,660,880].forEach((f,i)=>setTimeout(()=>beep(f,0.07,'sine',0.1),i*60)); }
+function sndHit(){ try{ const a=AC(),b=a.createBuffer(1,a.sampleRate*0.25,a.sampleRate),d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,0.4); const s=a.createBufferSource(),g=a.createGain(); s.buffer=b;s.connect(g);g.connect(a.destination); g.gain.setValueAtTime(0.3,a.currentTime); g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+0.25); s.start(); }catch(e){} }
+
+// ── INIT ──
+function init(){
+  score=0; dist=0; speed=3; frame=0;
+  ufoLane=1; targetLane=1; ufoX=LX[1];
+  jumpY=0; jumpVY=0; jumping=false;
+  ducking=false; duckTimer=0;
+  obs=[]; coins=[]; drops=[]; parts=[];
+  shield=0; boost=0; magnet=0; inv=0;
+  nextObs=120; nextCoin=80; nextDrop=300;
+}
+
+function startGame(){
+  init();
+  document.getElementById('ov-start').classList.add('hidden');
+  document.getElementById('ov-dead').classList.add('hidden');
+  state='playing';
+  lastT=0;
+  requestAnimationFrame(loop);
+}
+
+function hud(){
+  document.getElementById('h-score').textContent = score;
+  document.getElementById('h-hi').textContent = hiScore;
+  document.getElementById('h-dist').textContent = Math.floor(dist)+'m';
+  document.getElementById('h-spd').textContent = speed.toFixed(1)+'x';
+}
+
+// ── INPUT ──
+const K = {};
+document.addEventListener('keydown', e=>{
+  if(K[e.code]) return; K[e.code]=true;
+  if(e.code==='Space') e.preventDefault();
+  if(state!=='playing') return;
+  if((e.code==='ArrowLeft'||e.code==='KeyA') && targetLane>0){ targetLane--; sndLane(); }
+  if((e.code==='ArrowRight'||e.code==='KeyD') && targetLane<2){ targetLane++; sndLane(); }
+  if((e.code==='ArrowUp'||e.code==='KeyW') && !jumping && !ducking){ jumping=true; jumpVY=PX*3.4; sndJump(); burst(ufoX, FLOOR_Y-UFO_H, '#44aaff', 8); }
+  if((e.code==='ArrowDown'||e.code==='KeyS') && !jumping && !ducking){ ducking=true; duckTimer=55; beep(150,0.07,'sawtooth',0.05); }
+});
+document.addEventListener('keyup', e=>{ K[e.code]=false; });
+
+let tx,ty;
+canvas.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;e.preventDefault();},{passive:false});
+canvas.addEventListener('touchend',e=>{
+  if(state!=='playing') return;
+  const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>Math.abs(dy)){
+    if(dx<-20&&targetLane>0){targetLane--;sndLane();}
+    if(dx>20&&targetLane<2){targetLane++;sndLane();}
+  } else {
+    if(dy<-20&&!jumping&&!ducking){jumping=true;jumpVY=PX*3.4;sndJump();}
+    if(dy>20&&!jumping&&!ducking){ducking=true;duckTimer=55;}
+  }
+},{passive:false});
+
+// ── PARTICLES ──
+function burst(x,y,col,n){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, s=1.5+Math.random()*3;
+    parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,col,sz:PX*(0.5+Math.random())});
+  }
+}
+
+// ── SPAWN OBSTACLES ──
+// Each obstacle has:
+//   x, w, h  — position and size
+//   y        — current TOP of obstacle in screen pixels (starts < 0, moves DOWN each frame)
+//   kind     — 'floor' | 'ceil' | 'barrier'
+//   lane     — which lane (0/1/2)
+function spawnObs(){
+  const spd = boost>0 ? speed*1.55 : speed;
+  const lane = Math.floor(Math.random()*3);
+  const r = Math.random();
+
+  if(r < 0.35){
+    // FLOOR obstacle: block on the ground. Player must JUMP over it.
+    // It scrolls down from above, and when fully arrived it sits at FLOOR_Y - h
+    const h = PX*(7+Math.floor(Math.random()*5));
+    const w = PX*(10+Math.floor(Math.random()*5));
+    obs.push({ lane, x:LX[lane]-w/2, y:-h, w, h, kind:'floor', col:'#ff3333', spd });
+  } else if(r < 0.65){
+    // CEIL obstacle: hangs from ceiling. Player must DUCK under it.
+    const h = PX*(9+Math.floor(Math.random()*5));
+    const w = PX*(10+Math.floor(Math.random()*4));
+    obs.push({ lane, x:LX[lane]-w/2, y:-h, w, h, kind:'ceil',  col:'#ff6600', spd });
+  } else {
+    // BARRIER: mid-height wall across 2 lanes, 1 lane open
+    const open = Math.floor(Math.random()*3);
+    const h = PX*6, w = PX*12;
+    for(let bl=0;bl<3;bl++){
+      if(bl===open) continue;
+      obs.push({ lane:bl, x:LX[bl]-w/2, y:-h, w, h, kind:'barrier', col:'#ff22aa', spd });
+    }
+  }
+}
+
+// ── SPAWN COINS ──
+function spawnCoins(){
+  const lane = Math.floor(Math.random()*3);
+  const n = 3+Math.floor(Math.random()*4);
+  // Coins at jump height or mid height above floor
+  const coinY = Math.random()<0.5 ? FLOOR_Y - UFO_H*2.5 : FLOOR_Y - UFO_H*1.2;
+  for(let i=0;i<n;i++){
+    // y is absolute screen Y, starts above screen
+    coins.push({ lane, x:LX[lane], y:-(PX*8+i*PX*14), targetY: coinY, r:PX*3.5 });
+  }
+}
+
+// ── SPAWN POWERUP ──
+function spawnDrop(){
+  const lane = Math.floor(Math.random()*3);
+  const types = ['shield','boost','magnet'];
+  const t = types[Math.floor(Math.random()*types.length)];
+  const cfg = { shield:{col:'#ff44ff',em:'🔮'}, boost:{col:'#44ff88',em:'⚡'}, magnet:{col:'#ff8800',em:'🧲'} };
+  drops.push({ lane, x:LX[lane], y:-PX*8, r:PX*5.5, t, ...cfg[t] });
+}
+
+// ── UFO HITBOX ──
+// Returns screen-space bounding box of the UFO
+function ufoHitbox(){
+  const h = ducking ? Math.floor(UFO_H*0.55) : UFO_H;
+  // UFO top = FLOOR_Y - h - jumpY  (jumpY goes up when positive)
+  const top = FLOOR_Y - h - jumpY;
+  return {
+    left:  ufoX - UFO_W*0.40,
+    right: ufoX + UFO_W*0.40,
+    top,
+    bottom: top + h,
+    cx: ufoX, cy: top + h/2, h
+  };
+}
+
+// ── OBSTACLE SCREEN POSITION ──
+// Each obstacle.y starts at -h and scrolls DOWN.
+// When y reaches its "resting" value it's at the right place.
+// floor: resting y = FLOOR_Y - h  (sits on ground)
+// ceil:  resting y = CEIL_Y       (hangs from ceiling)
+// barrier: resting y = mid play area
+// ob.y IS the absolute screen Y (top of obstacle).
+// Starts at -h (above screen), increases each frame until off-screen bottom.
+// No formula needed — ob.y is drawn directly.
+function obsScreenY(ob){ return ob.y; }
+
+// ── DRAW BACKGROUND ──
+function drawBG(){
+  ctx.fillStyle='#04040c'; ctx.fillRect(0,0,W,H);
+  STARS.forEach(s=>{
+    ctx.fillStyle=`rgba(255,255,255,${0.2+s.spd*0.2})`;
+    ctx.fillRect(Math.round(s.x),Math.round(s.y),s.sz,s.sz);
+  });
+  // Perspective floor grid
+  for(let z=1;z<=8;z++){
+    const t=z/8, y=FLOOR_Y+t*(H-FLOOR_Y);
+    ctx.strokeStyle=`rgba(0,255,255,${t*0.18})`; ctx.lineWidth=t*1.5;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+  }
+  for(let i=0;i<=8;i++){
+    const t=i/8, bx=t*W;
+    ctx.strokeStyle='rgba(0,255,255,0.04)'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(W/2,CEIL_Y);ctx.lineTo(bx,H);ctx.stroke();
+  }
+  // Lane dashes
+  for(let l=1;l<LANES;l++){
+    ctx.setLineDash([PX*5,PX*6]); ctx.strokeStyle='rgba(0,255,255,0.10)'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(l*LW,CEIL_Y);ctx.lineTo(l*LW,FLOOR_Y);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // Ground line
+  ctx.strokeStyle='#0ff'; ctx.lineWidth=PX; ctx.shadowColor='#0ff'; ctx.shadowBlur=PX*3;
+  ctx.beginPath();ctx.moveTo(0,FLOOR_Y);ctx.lineTo(W,FLOOR_Y);ctx.stroke(); ctx.shadowBlur=0;
+  // Ceiling
+  ctx.fillStyle='#07071f'; ctx.fillRect(0,0,W,CEIL_Y);
+  ctx.strokeStyle='rgba(0,255,255,0.2)'; ctx.lineWidth=PX*0.5;
+  ctx.beginPath();ctx.moveTo(0,CEIL_Y);ctx.lineTo(W,CEIL_Y);ctx.stroke();
+  // Walls
+  ctx.fillStyle='#0a0a22';
+  ctx.fillRect(0,CEIL_Y,PX*3,FLOOR_Y-CEIL_Y); ctx.fillRect(W-PX*3,CEIL_Y,PX*3,FLOOR_Y-CEIL_Y);
+  // Floor area bg
+  ctx.fillStyle='#030318'; ctx.fillRect(0,FLOOR_Y,W,H-FLOOR_Y);
+}
+
+function drawUFO(box){
+  const cx=box.cx, top=box.top, h=box.h, w=UFO_W;
+  // Engine glow
+  ctx.fillStyle='rgba(68,136,255,0.3)'; ctx.shadowColor='#4488ff'; ctx.shadowBlur=PX*4;
+  ctx.fillRect(Math.round(cx-w*0.2),Math.round(top+h),Math.round(w*0.4),PX*3); ctx.shadowBlur=0;
+  // Body
+  ctx.shadowColor='#00ffff'; ctx.shadowBlur=PX*2;
+  ctx.fillStyle='#5577aa'; ctx.fillRect(Math.round(cx-w*0.48),Math.round(top+h*0.58),Math.round(w*0.96),Math.round(h*0.26));
+  ctx.fillStyle='#7799cc'; ctx.fillRect(Math.round(cx-w*0.36),Math.round(top+h*0.30),Math.round(w*0.72),Math.round(h*0.32));
+  if(!ducking){
+    ctx.fillStyle='#99bbee'; ctx.fillRect(Math.round(cx-w*0.20),Math.round(top),Math.round(w*0.40),Math.round(h*0.33));
+    ctx.fillStyle='rgba(200,240,255,0.65)'; ctx.fillRect(Math.round(cx-w*0.10),Math.round(top+h*0.04),Math.round(w*0.10),Math.round(h*0.12));
+  }
+  ctx.shadowBlur=0;
+  // Lights
+  const LC=['#ffee00','#ff4444','#44ffaa','#ff44ff'], LXP=[-0.30,-0.10,0.10,0.30];
+  LXP.forEach((lxp,i)=>{
+    const on=Math.sin(frame*0.14+i*1.4)>0.1;
+    ctx.fillStyle=on?LC[i]:'#223'; ctx.shadowColor=on?LC[i]:'transparent'; ctx.shadowBlur=on?PX*3:0;
+    ctx.fillRect(Math.round(cx+w*lxp-PX),Math.round(top+h*0.56),PX*2,PX*2);
+  });
+  ctx.shadowBlur=0;
+  // Shield
+  if(shield>0){
+    ctx.strokeStyle='#ff44ff'; ctx.lineWidth=PX; ctx.shadowColor='#ff44ff'; ctx.shadowBlur=PX*4;
+    ctx.globalAlpha=0.35+Math.sin(frame*0.12)*0.1;
+    ctx.strokeRect(Math.round(cx-w*0.62),Math.round(top-PX*2),Math.round(w*1.24),Math.round(h+PX*4));
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
+  }
+}
+
+function drawObs(ob){
+  const flash=Math.floor(frame/4)%2;
+  ctx.shadowColor=ob.col; ctx.shadowBlur=PX*3;
+  if(ob.kind==='floor'){
+    ctx.fillStyle=flash?ob.col:ob.col+'cc';
+    ctx.fillRect(Math.round(ob.x),Math.round(ob.y),Math.round(ob.w),Math.round(ob.h));
+    ctx.fillStyle='rgba(0,0,0,0.2)';
+    for(let xi=0;xi<ob.w;xi+=PX*4) ctx.fillRect(Math.round(ob.x+xi),Math.round(ob.y),PX*2,Math.round(ob.h));
+    ctx.fillStyle='#ffee00'; ctx.shadowColor='#ffee00'; ctx.shadowBlur=PX*2;
+    ctx.fillRect(Math.round(ob.x),Math.round(ob.y),Math.round(ob.w),PX*2);
+  } else if(ob.kind==='ceil'){
+    ctx.fillStyle=flash?ob.col:ob.col+'cc';
+    ctx.fillRect(Math.round(ob.x),Math.round(ob.y),Math.round(ob.w),Math.round(ob.h));
+    ctx.fillStyle='rgba(0,0,0,0.2)';
+    for(let xi=0;xi<ob.w;xi+=PX*4) ctx.fillRect(Math.round(ob.x+xi),Math.round(ob.y),PX*2,Math.round(ob.h));
+    ctx.fillStyle='#ffee00'; ctx.shadowColor='#ffee00'; ctx.shadowBlur=PX*2;
+    ctx.fillRect(Math.round(ob.x),Math.round(ob.y+ob.h-PX*2),Math.round(ob.w),PX*2);
+  } else {
+    ctx.fillStyle=flash?'#ff66bb':'#ff22aa';
+    ctx.fillRect(Math.round(ob.x),Math.round(ob.y),Math.round(ob.w),Math.round(ob.h));
+    ctx.fillStyle='#ffee00';
+    ctx.fillRect(Math.round(ob.x),Math.round(ob.y),Math.round(ob.w),PX);
+    ctx.fillRect(Math.round(ob.x),Math.round(ob.y+ob.h-PX),Math.round(ob.w),PX);
+  }
+  ctx.shadowBlur=0;
+}
+
+function rectsOverlap(ax,ay,aw,ah, bx,by,bw,bh){
+  return ax<bx+bw && ax+aw>bx && ay<by+bh && ay+ah>by;
+}
+
+// ── MAIN LOOP ──
+let lastT=0;
+function loop(ts){
+  if(state==='idle') return;
+  const dt=Math.min((ts-lastT)/16.67,2.5); lastT=ts; frame++;
+  const spd=boost>0?speed*1.55:speed;
+
+  STARS.forEach(s=>{ s.y+=s.spd*(spd/3)*dt; if(s.y>H) s.y=0; });
+
+  if(state==='playing'){
+    speed=Math.min(3+dist*0.007,9);
+    dist+=spd*dt*0.4;
+    score+=Math.ceil(spd*dt*0.5);
+    if(score>hiScore) hiScore=score;
+
+    // UFO lane lerp
+    ufoX+=(LX[targetLane]-ufoX)*0.18*dt;
+
+    // Jump physics — jumpY = height above floor (positive = up)
+    if(jumping){
+      jumpY+=jumpVY*dt;
+      jumpVY-=PX*0.30*dt;
+      if(jumpY<=0){ jumpY=0; jumpVY=0; jumping=false; }
+      if(jumpY>FLOOR_Y-CEIL_Y-UFO_H){ jumpY=FLOOR_Y-CEIL_Y-UFO_H; jumpVY=0; }
+    }
+
+    // Duck
+    if(ducking){ duckTimer-=dt; if(duckTimer<=0) ducking=false; }
+
+    // PU timers
+    if(shield>0) shield-=dt;
+    if(boost>0)  boost-=dt;
+    if(magnet>0) magnet-=dt;
+    if(inv>0)    inv-=dt;
+
+    // Spawn timers
+    nextObs-=dt; if(nextObs<=0){ spawnObs(); nextObs=Math.max(45,100-dist*0.08)+Math.random()*20; }
+    nextCoin-=dt; if(nextCoin<=0){ spawnCoins(); nextCoin=60+Math.random()*40; }
+    nextDrop-=dt; if(nextDrop<=0){ if(Math.random()<0.65) spawnDrop(); nextDrop=200+Math.random()*120; }
+
+    const box=ufoHitbox();
+
+    // Move + collide obstacles
+    for(let i=obs.length-1;i>=0;i--){
+      const ob=obs[i];
+      ob.y += spd*dt;
+
+      // Remove when fully past bottom of screen
+      if(ob.y > H + 60){ obs.splice(i,1); continue; }
+
+      // Collision: pure pixel overlap between UFO hitbox and obstacle
+      if(inv<=0){
+        const xOk = box.left < ob.x+ob.w && box.right > ob.x;
+        const yOk = box.top  < ob.y+ob.h && box.bottom > ob.y;
+        if(xOk && yOk){
+          if(shield>0){
+            shield=0; inv=60; obs.splice(i,1);
+            burst(box.cx,box.cy,'#ff44ff',14); beep(200,0.3,'sawtooth',0.1);
+          } else {
+            sndHit(); burst(box.cx,box.cy,'#aaeeff',18); burst(box.cx,box.cy,'#ff4444',10);
+            state='dying';
+            const saved=parseInt(localStorage.getItem('fg_ufo_hi')||'0');
+            if(score>saved) localStorage.setItem('fg_ufo_hi',score);
+            document.getElementById('d-score').textContent=score;
+            document.getElementById('d-hi').textContent=score>=hiScore?'★ NIEUW RECORD!':'BEST: '+hiScore;
+            document.getElementById('h-hi').textContent=hiScore;
+            setTimeout(()=>document.getElementById('ov-dead').classList.remove('hidden'),700);
+            break;
+          }
+        }
+      }
+    }
+
+    if(state==='playing'){
+      // Coins
+      for(let i=coins.length-1;i>=0;i--){
+        const c=coins[i];
+        c.y+=spd*dt;
+        // Clamp to target height once arrived
+        if(c.y > c.targetY) c.y = c.targetY;
+        const cy = c.y;
+        if(magnet>0){ const dx=ufoX-c.x,dy=box.cy-cy; const d=Math.sqrt(dx*dx+dy*dy); if(d<PX*44){c.x+=dx/d*6*dt; c.y+=dy/d*4*dt;} }
+        if(cy>H+30){ coins.splice(i,1); continue; }
+        if(Math.abs(c.x-ufoX)<PX*10 && Math.abs(cy-box.cy)<PX*10){
+          sndCoin(); score+=10; burst(c.x,cy,'#ffd700',6); coins.splice(i,1);
+        } else {
+          // Draw coin
+          ctx.shadowColor='#ffaa00'; ctx.shadowBlur=PX*4;
+          const blink=Math.sin(frame*0.14+c.x*0.05)>0;
+          ctx.fillStyle=blink?'#ffd700':'#cc9900';
+          const r=c.r;
+          ctx.fillRect(Math.round(c.x-r*0.5),Math.round(cy-r),Math.round(r),Math.round(r*2));
+          ctx.fillRect(Math.round(c.x-r),Math.round(cy-r*0.5),Math.round(r*2),Math.round(r));
+          ctx.shadowBlur=0;
+        }
+      }
+
+      // Power drops
+      for(let i=drops.length-1;i>=0;i--){
+        const d=drops[i];
+        d.y+=spd*0.55*dt;
+        const dy=FLOOR_Y-UFO_H*1.5+d.y;
+        if(dy>H+30){ drops.splice(i,1); continue; }
+        if(Math.abs(d.x-ufoX)<PX*12 && Math.abs(dy-box.cy)<PX*12){
+          if(d.t==='shield') shield=280;
+          if(d.t==='boost')  boost=280;
+          if(d.t==='magnet') magnet=280;
+          sndPU(); burst(d.x,dy,d.col,16); drops.splice(i,1);
+        } else {
+          ctx.shadowColor=d.col; ctx.shadowBlur=PX*5;
+          ctx.fillStyle=d.col+'44';
+          ctx.fillRect(Math.round(d.x-d.r),Math.round(dy-d.r),Math.round(d.r*2),Math.round(d.r*2));
+          ctx.shadowBlur=0;
+          ctx.font=`${Math.round(d.r*1.6)}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+          ctx.fillText(d.em,d.x,dy);
+        }
+      }
+    }
+
+    hud();
+  }
+
+  // Particles always
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=0.1*dt; p.life-=0.03*dt;
+    if(p.life<=0){ parts.splice(i,1); continue; }
+  }
+
+  // ── DRAW FRAME ──
+  drawBG();
+  obs.forEach(drawObs);
+  // UFO
+  if(state==='playing' || state==='dying'){
+    const box2=ufoHitbox();
+    const flash=inv>0 && Math.floor(frame/4)%2===0;
+    if(!flash) drawUFO(box2);
+  }
+  // Particles
+  parts.forEach(p=>{ ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle=p.col; ctx.fillRect(Math.round(p.x-p.sz/2),Math.round(p.y-p.sz/2),Math.ceil(p.sz),Math.ceil(p.sz)); });
+  ctx.globalAlpha=1;
+
+  // Canvas HUD
+  if(state==='playing'){
+    ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(0,FLOOR_Y,W,PX*12);
+    ctx.font=`${PX*4}px 'Press Start 2P'`;
+    ctx.fillStyle='#ffd700'; ctx.textAlign='left'; ctx.textBaseline='top';
+    ctx.fillText('★ '+score,PX*8,FLOOR_Y+PX*3);
+    ctx.fillStyle='#0ff'; ctx.textAlign='right';
+    ctx.fillText(Math.floor(dist)+'m',W-PX*8,FLOOR_Y+PX*3);
+    // PU bars
+    let barY=CEIL_Y+PX*2;
+    [{k:'shield',col:'#ff44ff',em:'🔮'},{k:'boost',col:'#44ff88',em:'⚡'},{k:'magnet',col:'#ff8800',em:'🧲'}].forEach(v=>{
+      const val=v.k==='shield'?shield:v.k==='boost'?boost:magnet;
+      if(val<=0) return;
+      const pct=val/280, bw=Math.floor((W-PX*18)*pct);
+      ctx.fillStyle=v.col+'33'; ctx.fillRect(PX*12,barY,Math.floor(W-PX*18),PX*4);
+      ctx.fillStyle=v.col; ctx.shadowColor=v.col; ctx.shadowBlur=PX*2;
+      ctx.fillRect(PX*12,barY,bw,PX*4); ctx.shadowBlur=0;
+      ctx.font=`${PX*3}px serif`; ctx.textAlign='left'; ctx.textBaseline='middle';
+      ctx.fillText(v.em,PX*8,barY+PX*2);
+      barY+=PX*6;
+    });
+  }
+
+  if(state==='dying'){
+    for(let i=parts.length-1;i>=0;i--){ const p=parts[i];p.vy+=0.1; }
+  }
+
+  requestAnimationFrame(loop);
+}
+
+(function idle(){ if(state!=='idle') return; ctx.fillStyle='#04040c'; ctx.fillRect(0,0,W,H); requestAnimationFrame(idle); })();
+
+</script>
+</body>
+</html>

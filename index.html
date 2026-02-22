@@ -219,7 +219,7 @@
   </div>
   <div class="hero-right">
     <div class="stats-row">
-      <div class="stat-b"><span class="stat-n" style="color:#ff3d6e">4</span><span class="stat-l">Games</span></div>
+      <div class="stat-b"><span class="stat-n" style="color:#ff3d6e">5</span><span class="stat-l">Games</span></div>
       <div class="stat-b"><span class="stat-n" style="color:#ffd700" id="stat-hi">—</span><span class="stat-l">Hi-score</span></div>
       <div class="stat-b"><span class="stat-n" style="color:#39ff14">∞</span><span class="stat-l">Fun</span></div>
     </div>
@@ -232,16 +232,16 @@
 
 <div class="marquee-wrap">
   <div class="marquee-inner">
-    <span class="hi">🎮 INSERT COIN</span> &nbsp;·&nbsp; OM NOM NOM &nbsp;·&nbsp; EAT THEM BRAINZZZ &nbsp;·&nbsp; WARS WITH THE STARS &nbsp;·&nbsp; 67 PONG &nbsp;·&nbsp; BREAKOUT &nbsp;·&nbsp;
-    <span class="hi">🎮 INSERT COIN</span> &nbsp;·&nbsp; OM NOM NOM &nbsp;·&nbsp; EAT THEM BRAINZZZ &nbsp;·&nbsp; WARS WITH THE STARS &nbsp;·&nbsp; 67 PONG &nbsp;·&nbsp; BREAKOUT &nbsp;·&nbsp;
-    <span class="hi">🎮 INSERT COIN</span> &nbsp;·&nbsp; OM NOM NOM &nbsp;·&nbsp; EAT THEM BRAINZZZ &nbsp;·&nbsp; WARS WITH THE STARS &nbsp;·&nbsp; 67 PONG &nbsp;·&nbsp; BREAKOUT &nbsp;·&nbsp;
+    <span class="hi">🎮 INSERT COIN</span> &nbsp;·&nbsp; OM NOM NOM &nbsp;·&nbsp; EAT THEM BRAINZZZ &nbsp;·&nbsp; WARS WITH THE STARS &nbsp;·&nbsp; 67 PONG &nbsp;·&nbsp; UFO DASH &nbsp;·&nbsp;
+    <span class="hi">🎮 INSERT COIN</span> &nbsp;·&nbsp; OM NOM NOM &nbsp;·&nbsp; EAT THEM BRAINZZZ &nbsp;·&nbsp; WARS WITH THE STARS &nbsp;·&nbsp; 67 PONG &nbsp;·&nbsp; UFO DASH &nbsp;·&nbsp;
+    <span class="hi">🎮 INSERT COIN</span> &nbsp;·&nbsp; OM NOM NOM &nbsp;·&nbsp; EAT THEM BRAINZZZ &nbsp;·&nbsp; WARS WITH THE STARS &nbsp;·&nbsp; 67 PONG &nbsp;·&nbsp; UFO DASH &nbsp;·&nbsp;
   </div>
 </div>
 
 <section id="games">
   <div class="section-label">
     <h2>// arcade catalog</h2>
-    <div class="cnt">4 games live</div>
+    <div class="cnt">5 games live</div>
   </div>
   <div class="games-grid">
 
@@ -293,7 +293,17 @@
       </div>
     </a>
 
-
+    <a href="ufo-dash.html" class="game-card fade-up" style="--accent:#aaff44">
+      <div class="card-preview"><canvas id="c-ufo" width="360" height="168"></canvas></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div><div class="card-name">UFO Dash</div><div class="card-genre">Endless Runner · Pixel Tunnel</div></div>
+          <span class="badge badge-live">● Live</span>
+        </div>
+        <p class="card-desc">Vlieg door een neon tunnel. Wissel 3 banen. Spring, duk, verzamel munten. Steeds sneller.</p>
+        <div class="card-footer"><span class="card-num">🛸 Game 05</span><span class="card-play">Speel ▶</span></div>
+      </div>
+    </a>
 
   </div>
 </section>
@@ -307,7 +317,7 @@
       <div class="score-game"><div class="sgame-title">Eat Them Brainzzz <span>🧟 snake</span></div><div id="sc-zombie"><div class="score-empty">Nog geen score</div></div></div>
       <div class="score-game"><div class="sgame-title">67 Pong <span>🤙 pong</span></div><div id="sc-pong"><div class="score-empty">Nog geen score</div></div></div>
       <div class="score-game"><div class="sgame-title">Wars with the Stars <span>🚀 space</span></div><div id="sc-space"><div class="score-empty">Nog geen score</div></div></div>
-
+      <div class="score-game"><div class="sgame-title">UFO Dash <span>🛸 runner</span></div><div id="sc-ufo"><div class="score-empty">Nog geen score</div></div></div>
     </div>
   </div>
 </section>
@@ -331,15 +341,15 @@
     <div class="credit-row"><span class="credit-role">Game 02</span><span class="credit-name">Wars with the Stars</span></div>
     <div class="credit-row"><span class="credit-role">Game 03</span><span class="credit-name">67 Pong</span></div>
     <div class="credit-row"><span class="credit-role">Game 04</span><span class="credit-name">Eat Them Brainzzz</span></div>
-    <div class="credit-row"><span class="credit-role">Game 05</span><span class="credit-name">Om Nom Nom</span></div>
-    <div class="credit-row"><span class="credit-role">Status</span><span class="credit-name" style="color:#39ff14">● 4 games live</span></div>
+    <div class="credit-row"><span class="credit-role">Game 05</span><span class="credit-name">UFO Dash</span></div>
+    <div class="credit-row"><span class="credit-role">Status</span><span class="credit-name" style="color:#39ff14">● 5 games live</span></div>
   </div>
 </section>
 
 <footer>
   <div class="footer-logo">fun<em>games</em></div>
   <p>Gebouwd met Claude · GitHub Pages · 2026</p>
-  <p>4 games live · meer volgen</p>
+  <p>5 games live · meer volgen</p>
 </footer>
 
 <script>
@@ -363,10 +373,12 @@ function loadHi(id,key,label){
   const v=localStorage.getItem(key); if(!v)return;
   document.getElementById(id).innerHTML=`<div class="score-row"><span class="srank">#1</span><span style="font-family:'DM Mono',monospace;font-size:11px;color:#888;flex:1;margin-left:8px">${label}</span><span class="sval">${parseInt(v).toLocaleString()}</span></div>`;
 }
+loadHi('sc-ufo','fg_ufo_hi','Run Record');
 loadHi('sc-candy','fg_omnomnom_hi','Candy Record');
 loadHi('sc-zombie','fg_brainzzz_hi','Breinen Record');
 loadHi('sc-space','fg_wars_hi','Kill Record');
-const best=Math.max(...['fg_omnomnom_hi','fg_brainzzz_hi','fg_wars_hi'].map(k=>parseInt(localStorage.getItem(k)||'0')));
+loadHi('sc-ufo','fg_ufodash_hi','UFO Record');
+const best=Math.max(...['fg_omnomnom_hi','fg_brainzzz_hi','fg_wars_hi','fg_ufodash_hi'].map(k=>parseInt(localStorage.getItem(k)||'0')));
 if(best>0) document.getElementById('stat-hi').textContent=best.toLocaleString();
 
 // ── PREVIEW: CANDY ──
@@ -514,6 +526,100 @@ if(best>0) document.getElementById('stat-hi').textContent=best.toLocaleString();
 })();
 
 
-</script>
+// ── PREVIEW: UFO DASH ──
+(function(){
+  const c=document.getElementById('c-ufo'); if(!c)return;
+  const cx=c.getContext('2d'); cx.imageSmoothingEnabled=false;
+  const W=c.width,H=c.height,PX=Math.floor(W/60);
+  const LANE_CX=[W/6,W/2,W*5/6];
+  let ufoLane=1,ufoX=W/2,ufoY=H*0.65,ufoVy=0,grounded=true;
+  let coins=[],obs=[],t=0,tunnelOff=0;
+  // Spawn some coins and obstacles for demo
+  setInterval(()=>{
+    const lane=Math.floor(Math.random()*3);
+    for(let i=0;i<4;i++) coins.push({x:LANE_CX[lane],y:-PX*4-i*PX*7,r:PX*2,alive:true});
+    if(Math.random()<0.5) obs.push({x:LANE_CX[Math.floor(Math.random()*3)]-PX*3,y:-PX*5,w:PX*6,h:PX*5});
+  },1200);
+  // Auto switch lanes
+  setInterval(()=>{ ufoLane=Math.floor(Math.random()*3); },1500);
+  // Auto jump
+  setInterval(()=>{ if(grounded){ufoVy=-PX*2;grounded=false;} },2200);
+
+  function loop(){
+    t++;
+    // bg
+    cx.fillStyle='#000008'; cx.fillRect(0,0,W,H);
+    // stars
+    cx.fillStyle='#fff';
+    for(let i=0;i<30;i++){const sx=(i*73+t*0.4*(i%2+0.5))%W,sy=(i*137+t*0.6)%H;cx.fillRect(Math.floor(sx),Math.floor(sy),i%3===0?2:1,i%3===0?2:1);}
+    // tunnel
+    tunnelOff=(tunnelOff+2)%(H/10);
+    for(let s=0;s<10;s++){
+      const y=(s*(H/10)+tunnelOff)%(H);
+      const b=Math.floor(s/10*40);
+      cx.fillStyle=`rgb(${b},${b/3},${b*2})`;
+      cx.fillRect(0,y,PX*2,H/10-1); cx.fillRect(W-PX*2,y,PX*2,H/10-1);
+      if(s%2===0){cx.fillStyle='rgba(100,0,200,0.15)';cx.fillRect(PX*2,y,W-PX*4,1);}
+    }
+    cx.fillStyle='#0a0020'; cx.fillRect(0,H*0.8,W,H*0.2);
+    cx.fillStyle='#1a0040'; cx.fillRect(0,H*0.8,W,PX);
+    // lane dividers
+    for(let l=1;l<3;l++){const lx=W/3*l;cx.fillStyle='rgba(100,0,200,0.3)';for(let y=0;y<H;y+=PX*6){const dy=(y+tunnelOff*2)%H;cx.fillRect(lx-1,dy,2,PX*3);}}
+    // obstacles
+    obs.forEach((o,i)=>{o.y+=3;cx.fillStyle='#6666aa';cx.fillRect(Math.floor(o.x),Math.floor(o.y),o.w,o.h);if(o.y>H)obs.splice(i,1);});
+    // coins
+    coins.forEach((co,i)=>{co.y+=3;if(!co.alive)return;cx.fillStyle='#ffd700';cx.shadowColor='#ffd700';cx.shadowBlur=6;cx.fillRect(Math.floor(co.x-co.r+PX),Math.floor(co.y-co.r),co.r*2-PX*2,co.r*2);cx.fillRect(Math.floor(co.x-co.r),Math.floor(co.y-co.r+PX),co.r*2,co.r*2-PX*2);cx.shadowBlur=0;if(co.y>H)coins.splice(i,1);});
+    // UFO movement
+    ufoX+=(LANE_CX[ufoLane]-ufoX)*0.15;
+    if(!grounded){ufoVy+=PX*0.2;ufoY+=ufoVy;}
+    if(ufoY>=H*0.65){ufoY=H*0.65;ufoVy=0;grounded=true;}
+    // Draw UFO
+    const x=Math.floor(ufoX),y=Math.floor(ufoY);
+    cx.shadowColor='#cc44ff';cx.shadowBlur=10;cx.fillStyle='#cc44ff';cx.fillRect(x-PX*2,y+PX,PX*4,PX);cx.shadowBlur=0;
+    cx.fillStyle='#8888cc';cx.fillRect(x-PX*3,y-PX,PX*6,PX*2);
+    cx.fillStyle='#aaaaee';cx.fillRect(x-PX*2,y-PX*3,PX*4,PX*2);
+    cx.fillStyle='#44ffcc';cx.shadowColor='#44ffcc';cx.shadowBlur=5;cx.fillRect(x-PX*2,y-PX,PX,PX);cx.fillRect(x,y-PX,PX,PX);cx.shadowBlur=0;
+    const lc=['#ff4444','#ffff44','#44ff44'];
+    for(let i=0;i<3;i++){cx.fillStyle=lc[i];cx.fillRect(x-PX*2+i*PX*1.5,y+PX,PX,PX);}
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+// ── PREVIEW: UFO DASH ──
+(function(){
+  const c=document.getElementById('c-ufo');if(!c)return;
+  const cx=c.getContext('2d'),W=c.width,H=c.height;
+  const PX=Math.max(2,Math.floor(W/100));
+  const GY=Math.floor(H*0.78);
+  const LX=[Math.floor(W/6),Math.floor(W/2),Math.floor(W*5/6)];
+  let ufoX=W/2,targetX=W/2,frame=0;
+  let obstacles=[],coins=[];
+  const stars=Array.from({length:50},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()<0.7?1:2,spd:0.5+Math.random()}));
+  setInterval(()=>{
+    obstacles.push({x:LX[Math.floor(Math.random()*3)]-PX*8,y:-PX*10,w:PX*16,h:PX*9,col:['#ff3333','#ff6600','#ff22aa'][Math.floor(Math.random()*3)]});
+    for(let i=0;i<3;i++) coins.push({x:LX[Math.floor(Math.random()*3)],y:-PX*6-i*PX*12,r:PX*3});
+    targetX=LX[Math.floor(Math.random()*3)];
+  },900);
+  function loop(){
+    frame++;
+    cx.fillStyle='#04040c';cx.fillRect(0,0,W,H);
+    stars.forEach(s=>{s.y+=s.spd;if(s.y>H)s.y=0;cx.fillStyle='rgba(255,255,255,0.5)';cx.fillRect(Math.round(s.x),Math.round(s.y),s.s,s.s);});
+    for(let z=1;z<=8;z++){const t=z/8,y=GY+t*(H-GY);cx.strokeStyle=`rgba(0,255,255,${t*0.18})`;cx.lineWidth=t*1.5;cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke();}
+    cx.strokeStyle='#0ff';cx.lineWidth=PX;cx.shadowColor='#0ff';cx.shadowBlur=PX*2;cx.beginPath();cx.moveTo(0,GY);cx.lineTo(W,GY);cx.stroke();cx.shadowBlur=0;
+    ufoX+=(targetX-ufoX)*0.08;
+    for(let i=obstacles.length-1;i>=0;i--){const ob=obstacles[i];ob.y+=3;cx.shadowColor=ob.col;cx.shadowBlur=PX*2;cx.fillStyle=ob.col;cx.fillRect(Math.round(ob.x),Math.round(ob.y),ob.w,ob.h);cx.shadowBlur=0;if(ob.y>H)obstacles.splice(i,1);}
+    for(let i=coins.length-1;i>=0;i--){const co=coins[i];co.y+=3;cx.shadowColor='#ffaa00';cx.shadowBlur=PX*3;cx.fillStyle='#ffd700';cx.fillRect(Math.round(co.x-co.r*0.5),Math.round(co.y-co.r),co.r,co.r*2);cx.fillRect(Math.round(co.x-co.r),Math.round(co.y-co.r*0.5),co.r*2,co.r);cx.shadowBlur=0;if(co.y>H)coins.splice(i,1);}
+    const ux=Math.round(ufoX),uy=GY-PX*9,w=PX*16,h=PX*9;
+    cx.shadowColor='#0ff';cx.shadowBlur=PX*4;
+    [[0.32,0.36,0,0.15],[0.16,0.68,0.12,0.22],[0.04,0.92,0.30,0.24],[0.12,0.76,0.50,0.20],[0.28,0.44,0.68,0.15]].forEach(([xo,wo,yo,ho])=>{cx.fillStyle='#aaeeff';cx.fillRect(Math.round(ux-w/2+w*xo),Math.round(uy+h*yo),Math.round(w*wo),Math.round(h*ho));});
+    cx.shadowBlur=0;
+    ['#ffee00','#ff4444','#44ffaa','#ff44ff'].forEach((lc,i)=>{const on=Math.sin(frame*0.15+i*1.3)>0.2;cx.fillStyle=on?lc:'#223';cx.fillRect(Math.round(ux+w*[-0.3,-0.1,0.1,0.3][i]-PX),Math.round(uy+h*0.52),PX*2,PX*2);});
+    cx.fillStyle='rgba(68,136,255,0.35)';cx.fillRect(Math.round(ux-w*0.2),Math.round(uy+h),Math.round(w*0.4),PX*3);
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
 </body>
 </html>
